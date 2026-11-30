@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { SearchIcon } from "lucide-react"
 
 import { EdcStatusBadge } from "@/components/monitoring/edc-status-badge"
@@ -29,6 +29,7 @@ function formatDistance(meters: number | null) {
 
 export function EdcMerchantList({
   merchants,
+  counts,
   selectedId,
   onSelect,
   statusFilter,
@@ -39,6 +40,7 @@ export function EdcMerchantList({
   onSearch,
 }: {
   merchants: EdcMerchantDto[]
+  counts: { ALL: number; RED: number; YELLOW: number; GREEN: number }
   selectedId: string | null
   onSelect: (merchant: EdcMerchantDto) => void
   statusFilter: HealthStatus | "ALL"
@@ -49,16 +51,6 @@ export function EdcMerchantList({
   onSearch: (value: string) => void
 }) {
   const [query, setQuery] = useState(search)
-
-  const counts = useMemo(
-    () => ({
-      ALL: merchants.length,
-      RED: merchants.filter((item) => item.healthStatus === "RED").length,
-      YELLOW: merchants.filter((item) => item.healthStatus === "YELLOW").length,
-      GREEN: merchants.filter((item) => item.healthStatus === "GREEN").length,
-    }),
-    [merchants],
-  )
 
   function handleSearch(value: string) {
     setQuery(value)

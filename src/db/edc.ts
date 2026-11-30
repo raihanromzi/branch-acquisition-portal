@@ -162,12 +162,23 @@ export async function fetchEdcMerchants(filters: MerchantFilters): Promise<{ sum
     longitude: row.longitude === null ? null : Number(row.longitude), contactPhone: row.contactPhone ? String(row.contactPhone) : null,
     visitCount: Number(row.visitCount), lastVisitedAt: row.lastVisitedAt ? String(row.lastVisitedAt) : null,
   }, branch.latitude, branch.longitude)).toSorted((a, b) => (a.distanceMeters ?? Infinity) - (b.distanceMeters ?? Infinity))
+  const allRows = await sql`
+    SELECT
+      m.id, m.health_status AS "healthStatus",
+      COUNT(v.id)::int AS "visitCount"
+    FROM edc_merchants m
+    LEFT JOIN edc_visit_logs v ON v.merchant_id = m.id
+    WHERE m.branch_id = ${branch.id}
+      AND (${filters.product ?? "ALL"} = 'ALL' OR m.product_type = ${filters.product ?? "ALL"})
+      AND (m.merchant_name ILIKE ${query} OR m.cif ILIKE ${query} OR m.mid ILIKE ${query})
+    GROUP BY m.id
+  `
   const summary: EdcSummary = {
-    total: merchants.length,
-    redCount: merchants.filter((item) => item.healthStatus === "RED").length,
-    yellowCount: merchants.filter((item) => item.healthStatus === "YELLOW").length,
-    greenCount: merchants.filter((item) => item.healthStatus === "GREEN").length,
-    completedVisitsThisMonth: merchants.reduce((total, item) => total + item.visitCount, 0),
+    total: allRows.length,
+    redCount: allRows.filter((item) => item.healthStatus === "RED").length,
+    yellowCount: allRows.filter((item) => item.healthStatus === "YELLOW").length,
+    greenCount: allRows.filter((item) => item.healthStatus === "GREEN").length,
+    completedVisitsThisMonth: allRows.reduce((total, item) => total + Number(item.visitCount), 0),
   }
   return { summary, merchants }
 }

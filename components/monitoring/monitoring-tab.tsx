@@ -6,6 +6,7 @@ import { RefreshCwIcon } from "lucide-react"
 import { EdcCsvUploader } from "@/components/monitoring/edc-csv-uploader"
 import { EdcMerchantCard } from "@/components/monitoring/edc-merchant-card"
 import { EdcMerchantList } from "@/components/monitoring/edc-merchant-list"
+import { MonitoringBranchPicker } from "@/components/monitoring/monitoring-branch-picker"
 import { EdcVisitModal } from "@/components/monitoring/edc-visit-modal"
 import type { MapPoint } from "@/components/monitoring/merchant-map"
 import { MerchantMapLazy } from "@/components/monitoring/merchant-map-lazy"
@@ -13,7 +14,6 @@ import { Badge } from "@/components/reui/badge"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getCatalog } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
 import type { EdcMerchantDto, EdcMerchantListResponse, HealthStatus, ProductType } from "@/src/types/edc"
@@ -87,14 +87,9 @@ export function MonitoringTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex w-72 flex-col gap-1.5">
+        <div className="flex w-80 flex-col gap-1.5">
           <Label className="text-xs">Cabang</Label>
-          <Select value={branchId} onValueChange={handleBranchChange}>
-            <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {branches.map((item) => <SelectItem key={item.id} value={item.id}>{item.code} - {item.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <MonitoringBranchPicker value={branchId} onChange={handleBranchChange} />
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading}>
@@ -123,6 +118,12 @@ export function MonitoringTab() {
             {data ? (
               <EdcMerchantList
                 merchants={data.merchants}
+                counts={{
+                  ALL: data.summary.total,
+                  RED: data.summary.redCount,
+                  YELLOW: data.summary.yellowCount,
+                  GREEN: data.summary.greenCount,
+                }}
                 selectedId={selected?.id ?? null}
                 onSelect={setSelected}
                 statusFilter={status}
