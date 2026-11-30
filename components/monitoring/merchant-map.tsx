@@ -21,13 +21,14 @@ function cell(point: MapPoint, zoom: number) {
   return `${Math.round(point.latitude / (0.01 * scale))}:${Math.round(point.longitude / (0.01 * scale))}`
 }
 
-function makePointMarker(point: MapPoint, onSelect: (id: string) => void) {
+function makePointMarker(point: MapPoint, active: boolean, onSelect: (id: string) => void) {
   const element = document.createElement("button")
+  const size = active ? 18 : point.emphasis ? 14 : 10
   element.type = "button"
   element.setAttribute("aria-label", point.label)
   element.title = point.label
   element.className = "cursor-pointer rounded-full border-2 border-background focus:outline-none"
-  element.style.cssText = `width:${point.emphasis ? 14 : 10}px;height:${point.emphasis ? 14 : 10}px;background:${point.color}`
+  element.style.cssText = `width:${size}px;height:${size}px;background:${point.color};${active ? "box-shadow:0 0 0 4px color-mix(in srgb, var(--primary) 30%, transparent)" : ""}`
   element.addEventListener("click", (event) => {
     event.stopPropagation()
     onSelect(point.id)
@@ -66,16 +67,19 @@ function makeClusterMarker({
 
 export function MerchantMap({
   points,
+  activePointId,
   onSelect,
   heightClassName = "h-[420px]",
 }: {
   points: MapPoint[]
+  activePointId?: string | null
   onSelect: (id: string) => void
   heightClassName?: string
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const markersRef = useRef<mapboxgl.Marker[]>([])
+  const popupRef = useRef<mapboxgl.Popup | null>(null)
   const [tokenError, setTokenError] = useState<string | null>(null)
 
   const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim()
@@ -118,7 +122,7 @@ export function MerchantMap({
       const zoom = map.getZoom()
       if (zoom >= 14) {
         for (const point of points) {
-          markersRef.current.push(makePointMarker(point, onSelect).addTo(map))
+          markersRef.current.push(makePointMarker(point, activePointId === point.id, onSelect).addTo(map))
         }
         return
       }
@@ -130,7 +134,7 @@ export function MerchantMap({
       }
       for (const group of groups.values()) {
         if (group.length === 1) {
-          markersRef.current.push(makePointMarker(group[0], onSelect).addTo(map))
+          markersRef.current.push(makePointMarker(group[0], activePointId === group[0].id, onSelect).addTo(map))
           continue
         }
         const latitude = group.reduce((sum, item) => sum + item.latitude, 0) / group.length
@@ -152,12 +156,30 @@ export function MerchantMap({
     map.on("zoomend", updateMarkers)
 
     return () => {
+      popupRef.current?.remove()
       markersRef.current.forEach((marker) => marker.remove())
       markersRef.current = []
       map.remove()
       mapRef.current = null
     }
   }, [token, points, onSelect])
+
+  // Fly to and popup active point
+  useEffect(() => {
+    if (!mapRef.current || !activePointId) return
+    const point = points.find((item) => item.id === activePointId)
+    if (!point) return
+
+    const map = mapRef.current
+    popupRef.current?.remove()
+    const popup = new mapboxgl.Popup({ closeButton: false, offset: 12, className: "text-xs" })
+      .setLngLat([point.longitude, point.latitude])
+      .setText(point.label)
+    popup.addTo(map)
+    popupRef.current = popup
+
+    map.flyTo({ center: [point.longitude, point.latitude], zoom: 16, duration: 900 })
+  }, [activePointId, points])
 
   if (points.length === 0) {
     return (

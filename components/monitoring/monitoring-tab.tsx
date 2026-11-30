@@ -133,6 +133,7 @@ export function MonitoringTab() {
           <FramePanel className="min-h-0 p-0">
             <MerchantMapLazy
               points={mapPoints}
+              activePointId={selected?.id}
               onSelect={(id) => setSelected(data?.merchants.find((item) => item.id === id) ?? null)}
               heightClassName="h-full min-h-[580px]"
             />

@@ -12,6 +12,7 @@ const MerchantMap = dynamic(
 
 export function MerchantMapLazy(props: {
   points: MapPoint[]
+  activePointId?: string | null
   onSelect: (id: string) => void
   heightClassName?: string
 }) {
