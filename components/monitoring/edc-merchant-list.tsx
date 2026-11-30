@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { SearchIcon } from "lucide-react"
+import { ActivityIcon, AlertTriangleIcon, CheckCircle2Icon, LayersIcon, SearchIcon } from "lucide-react"
 
 import { EdcStatusBadge } from "@/components/monitoring/edc-status-badge"
 import { Input } from "@/components/ui/input"
@@ -16,11 +16,11 @@ const PRODUCT_FILTERS: { key: ProductType | "ALL"; label: string }[] = [
   { key: "BOTH", label: "Keduanya" },
 ]
 
-const STATUS_TABS: { key: HealthStatus | "ALL"; label: string }[] = [
-  { key: "ALL", label: "Semua" },
-  { key: "RED", label: "Perlu" },
-  { key: "YELLOW", label: "Pantau" },
-  { key: "GREEN", label: "Sehat" },
+const STATUS_TABS: { key: HealthStatus | "ALL"; icon: typeof LayersIcon; label: string }[] = [
+  { key: "ALL", icon: LayersIcon, label: "Semua merchant" },
+  { key: "RED", icon: AlertTriangleIcon, label: "Perlu kunjungan" },
+  { key: "YELLOW", icon: ActivityIcon, label: "Perlu dipantau" },
+  { key: "GREEN", icon: CheckCircle2Icon, label: "Merchant sehat" },
 ]
 
 function formatDistance(meters: number | null) {
@@ -72,12 +72,15 @@ export function EdcMerchantList({
 
       <Tabs value={statusFilter} onValueChange={(value) => onStatusFilter(value as HealthStatus | "ALL")}>
         <TabsList className="grid h-auto w-full grid-cols-4 gap-0.5 p-1">
-          {STATUS_TABS.map((tab) => (
-            <TabsTrigger key={tab.key} value={tab.key} className="px-1 py-1 text-[11px]">
-              {tab.label}
-              <span className="ml-0.5 tabular-nums">({counts[tab.key]})</span>
-            </TabsTrigger>
-          ))}
+          {STATUS_TABS.map((tab) => {
+            const Icon = tab.icon
+            return (
+              <TabsTrigger key={tab.key} value={tab.key} className="gap-1 px-1 py-1 text-[11px]" aria-label={tab.label} title={tab.label}>
+                <Icon className="size-3.5" />
+                <span className="tabular-nums">{counts[tab.key]}</span>
+              </TabsTrigger>
+            )
+          })}
         </TabsList>
       </Tabs>
 
