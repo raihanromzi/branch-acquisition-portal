@@ -1,8 +1,8 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { type ColumnDef, useTable } from "@tanstack/react-table"
-import { RefreshCwIcon } from "lucide-react"
+import { Building2Icon, RefreshCwIcon } from "lucide-react"
 
 import { NbdsLog } from "@/components/approval/nbds-log"
 import { StatusActions } from "@/components/approval/status-actions"
@@ -22,10 +22,11 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { syncRemoteSubmissions } from "@/src/data/store"
+import { getCatalog, syncRemoteSubmissions } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
 import type { AcquisitionStatus, AcquisitionSubmission } from "@/src/types/entities"
 
@@ -37,45 +38,18 @@ const STATUS_BADGE: Record<AcquisitionStatus, BadgeProps["variant"]> = {
   COMPLETED: "success-light",
 }
 
-const columns: ColumnDef<DataGridFeatures, AcquisitionSubmission>[] = [
-  {
-    accessorKey: "customerName",
-    header: "Customer",
-    cell: ({ row }) => <span className="font-medium">{row.original.customerName}</span>,
-  },
-  {
-    accessorKey: "nip",
-    header: "NIP",
-    cell: ({ row }) => <span className="tabular-nums">{row.original.nip}</span>,
-  },
-  {
-    accessorKey: "nbdsResult",
-    header: "NBDS",
-    cell: ({ row }) => <NbdsLog result={row.original.nbdsResult} />,
-  },
-  {
-    accessorKey: "status",
-    header: "Status",
-    cell: ({ row }) => (
-      <Badge variant={STATUS_BADGE[row.original.status]}>{STATUS_LABEL[row.original.status]}</Badge>
-    ),
-  },
-  {
-    accessorKey: "note",
-    header: "Note",
-    cell: ({ row }) => row.original.note ?? "—",
-  },
-  {
-    id: "action",
-    header: "Action",
-    cell: ({ row }) => <StatusActions submission={row.original} />,
-  },
-]
-
 export function ApprovalQueue() {
-  const { submissions } = useStore()
+  const { submissions, selectedBranchId } = useStore()
+  const { branches } = getCatalog()
   const [status, setStatus] = useState<AcquisitionStatus | "ALL">("ALL")
+  const [branchId, setBranchId] = useState(selectedBranchId || "ALL")
   const [syncing, setSyncing] = useState(false)
+
+  useEffect(() => {
+    if (selectedBranchId) {
+      setBranchId(selectedBranchId)
+    }
+  }, [selectedBranchId])
 
   async function handleSync() {
     setSyncing(true)
@@ -83,9 +57,79 @@ export function ApprovalQueue() {
     setSyncing(false)
   }
 
+  const columns: ColumnDef<DataGridFeatures, AcquisitionSubmission>[] = useMemo(
+    () => [
+      {
+        accessorKey: "customerName",
+        header: "Nasabah",
+        cell: ({ row }) => (
+          <div className="flex flex-col">
+            <span className="font-semibold">{row.original.customerName}</span>
+            <span className="text-[11px] text-muted-foreground">{row.original.productName}</span>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "branchId",
+        header: "Cabang Tujuan",
+        cell: ({ row }) => {
+          const b = branches.find((item) => item.id === row.original.branchId)
+          return (
+            <div className="flex flex-col">
+              <span className="font-medium text-xs text-foreground">
+                {b ? `${b.code} - ${b.name}` : row.original.branchId}
+              </span>
+              <span className="text-[10px] text-muted-foreground">
+                {b?.class ? `Kelas ${b.class}` : "Area 141"}
+              </span>
+            </div>
+          )
+        },
+      },
+      {
+        accessorKey: "nip",
+        header: "Sales Officer",
+        cell: ({ row }) => (
+          <div className="flex flex-col">
+            <span className="tabular-nums font-mono text-xs">{row.original.nip}</span>
+            <span className="text-[11px] text-muted-foreground">{row.original.staffName}</span>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "nbdsResult",
+        header: "NBDS (GMM)",
+        cell: ({ row }) => <NbdsLog result={row.original.nbdsResult} />,
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row }) => (
+          <Badge variant={STATUS_BADGE[row.original.status]}>{STATUS_LABEL[row.original.status]}</Badge>
+        ),
+      },
+      {
+        accessorKey: "note",
+        header: "Catatan",
+        cell: ({ row }) => row.original.note ?? "—",
+      },
+      {
+        id: "action",
+        header: "Aksi Approval",
+        cell: ({ row }) => <StatusActions submission={row.original} />,
+      },
+    ],
+    [branches],
+  )
+
   const rows = useMemo(
-    () => submissions.filter((item) => status === "ALL" || item.status === status),
-    [submissions, status],
+    () =>
+      submissions.filter(
+        (item) =>
+          (status === "ALL" || item.status === status) &&
+          (branchId === "ALL" || item.branchId === branchId),
+      ),
+    [submissions, status, branchId],
   )
 
   const table = useTable({
@@ -95,27 +139,92 @@ export function ApprovalQueue() {
     getRowId: (row) => row.id,
   })
 
+  const b1 = branches.filter((b) => b.class === "B.1")
+  const b2 = branches.filter((b) => b.class === "B.2")
+  const b3 = branches.filter((b) => b.class === "B.3")
+  const b4 = branches.filter((b) => b.class === "B.4")
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-xs flex-1 flex-col gap-2">
-          <Label>Status</Label>
-          <Select value={status} onValueChange={(value) => setStatus(value as AcquisitionStatus | "ALL")}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="ALL">All statuses</SelectItem>
-                {Object.entries(STATUS_LABEL).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Status Filter */}
+          <div className="flex w-44 flex-col gap-1.5">
+            <Label className="text-xs">Status Approval</Label>
+            <Select value={status} onValueChange={(value) => setStatus(value as AcquisitionStatus | "ALL")}>
+              <SelectTrigger className="w-full text-xs h-8">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="ALL">Semua Status</SelectItem>
+                  {Object.entries(STATUS_LABEL).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Branch Filter */}
+          <div className="flex w-64 flex-col gap-1.5">
+            <Label className="text-xs">Filter Cabang</Label>
+            <Select value={branchId} onValueChange={setBranchId}>
+              <SelectTrigger className="w-full text-xs h-8">
+                <Building2Icon className="size-3.5 text-primary mr-1" />
+                <SelectValue placeholder="Pilih Cabang" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[300px]">
+                <SelectItem value="ALL" className="font-semibold text-primary">
+                  Semua Cabang (Area 141)
+                </SelectItem>
+                <SelectGroup>
+                  <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                    Total B1 (Kelas B.1)
+                  </SelectLabel>
+                  {b1.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.code} - {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+                <SelectGroup>
+                  <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                    Total B2 (Kelas B.2)
+                  </SelectLabel>
+                  {b2.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.code} - {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+                <SelectGroup>
+                  <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                    Total B3 (Kelas B.3)
+                  </SelectLabel>
+                  {b3.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.code} - {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+                <SelectGroup>
+                  <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                    Total B4 (Kelas B.4)
+                  </SelectLabel>
+                  {b4.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.code} - {b.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
+
         <Button
           type="button"
           variant="outline"
@@ -131,7 +240,7 @@ export function ApprovalQueue() {
       <DataGrid
         table={table}
         recordCount={rows.length}
-        emptyMessage="Tidak ada pengajuan dalam status ini."
+        emptyMessage="Tidak ada pengajuan untuk cabang dan status ini."
       >
         <DataGridContainer>
           <DataGridTable />

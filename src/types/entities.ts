@@ -11,9 +11,15 @@ export interface StaffMember {
   branchId: string
 }
 
+export type BranchClass = "B.1" | "B.2" | "B.3" | "B.4"
+
 export interface Branch {
   id: string
+  code: string
   name: string
+  class: BranchClass
+  areaId: string
+  areaName: string
   latitude: number
   longitude: number
 }

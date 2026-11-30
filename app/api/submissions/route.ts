@@ -58,14 +58,14 @@ export async function POST(request: Request) {
       )
     }
 
-    const { nip: _unusedNip, ...fields } = validated.data
+    const { nip: _unusedNip, branchId: submittedBranchId, ...fields } = validated.data
     void _unusedNip
     const submission: AcquisitionSubmission = {
       id: `SUB-${Date.now().toString(36).toUpperCase()}`,
       submittedAt: new Date().toISOString(),
       nip: staffMember.nip,
       staffName: staffMember.name,
-      branchId: staffMember.branchId,
+      branchId: submittedBranchId || staffMember.branchId,
       productName: product.name,
       nbdsResult: classifyNbds(fields.cif),
       status: "WAITING_APPROVAL",

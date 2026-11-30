@@ -11,9 +11,11 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { branches } from "@/src/data/seed/branches"
 import { products } from "@/src/data/seed/products"
 import { staff } from "@/src/data/seed/staff"
 import { formatRupiah, parseRupiah } from "@/src/domain/currency"
@@ -29,6 +31,7 @@ const TYPES: { id: AcquisitionType; label: string; desc: string }[] = [
 
 export default function SubmitPage() {
   const [nip, setNip] = useState("")
+  const [branchId, setBranchId] = useState("")
   const [customerName, setCustomerName] = useState("")
   const [cif, setCif] = useState("")
   const [acquisitionType, setAcquisitionType] = useState<AcquisitionType>("INDIVIDUAL")
@@ -115,6 +118,11 @@ export default function SubmitPage() {
       return
     }
 
+    if (!branchId) {
+      setErrors({ branchId: "Kode cabang tujuan wajib dipilih." })
+      return
+    }
+
     if (!customerName.trim()) {
       setErrors({ customerName: "Nama nasabah / perusahaan wajib diisi." })
       return
@@ -122,6 +130,7 @@ export default function SubmitPage() {
 
     const payload: Record<string, unknown> = {
       nip: cleanedNip,
+      branchId,
       customerName: customerName.trim(),
       cif: cif.trim() || undefined,
       acquisitionType,
@@ -190,6 +199,7 @@ export default function SubmitPage() {
 
   function handleReset() {
     setSubmittedId(null)
+    setBranchId("")
     setCustomerName("")
     setCif("")
     setAmountRaw("")
@@ -228,6 +238,7 @@ export default function SubmitPage() {
               <div className="mt-4 w-full rounded-xl bg-muted/40 p-4 text-left text-xs text-muted-foreground">
                 <p>Status: <span className="font-medium text-foreground">Waiting for Approval</span></p>
                 <p className="mt-1">Petugas: <span className="font-medium text-foreground">{verifiedStaff?.name} ({verifiedStaff?.nip})</span></p>
+                <p className="mt-1">Cabang Tujuan: <span className="font-semibold text-emerald-600 dark:text-emerald-400">{branches.find((b) => b.id === branchId)?.code} - {branches.find((b) => b.id === branchId)?.name}</span></p>
                 <p className="mt-1">Nasabah: <span className="font-medium text-foreground">{customerName}</span></p>
               </div>
               <Button
@@ -261,12 +272,21 @@ export default function SubmitPage() {
                   inputMode="numeric"
                   placeholder="Contoh: 198503152010121001"
                   value={nip}
-                  onChange={(e) => setNip(e.target.value.replace(/\D/g, "").slice(0, 18))}
+                  onChange={(e) => {
+                    const cleaned = e.target.value.replace(/\D/g, "").slice(0, 18)
+                    setNip(cleaned)
+                    if (cleaned.length === 18) {
+                      const s = staff.find((m) => m.nip === cleaned)
+                      if (s && !branchId) {
+                        setBranchId(s.branchId)
+                      }
+                    }
+                  }}
                   className="h-11 rounded-xl border-input bg-background px-3.5 text-sm tabular-nums shadow-xs"
                 />
                 {verifiedStaff ? (
                   <p className="text-xs font-medium text-emerald-600">
-                    Terverifikasi: {verifiedStaff.name} ({verifiedStaff.branchId})
+                    Terverifikasi: {verifiedStaff.name} (Cabang Home-Base: {verifiedStaff.branchId})
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
@@ -274,6 +294,64 @@ export default function SubmitPage() {
                   </p>
                 )}
                 {errors.nip ? <p className="text-xs font-medium text-rose-600">{errors.nip}</p> : null}
+              </div>
+
+              {/* Branch Selection Field */}
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="branchId" className="text-sm font-semibold text-foreground">
+                  Kode & Nama Cabang Tujuan <span className="text-rose-500">*</span>
+                </Label>
+                <Select value={branchId} onValueChange={setBranchId}>
+                  <SelectTrigger id="branchId" className="h-11 rounded-xl border-input bg-background px-3.5 text-sm shadow-xs w-full">
+                    <SelectValue placeholder="Pilih Cabang Tujuan (Area 141)..." />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    <SelectGroup>
+                      <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                        Total B1 (Kelas B.1 - 4 Cabang)
+                      </SelectLabel>
+                      {branches.filter((b) => b.class === "B.1").map((b) => (
+                        <SelectItem key={b.id} value={b.id}>
+                          {b.code} - {b.name} ({b.class})
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                    <SelectGroup>
+                      <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                        Total B2 (Kelas B.2 - 5 Cabang)
+                      </SelectLabel>
+                      {branches.filter((b) => b.class === "B.2").map((b) => (
+                        <SelectItem key={b.id} value={b.id}>
+                          {b.code} - {b.name} ({b.class})
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                    <SelectGroup>
+                      <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                        Total B3 (Kelas B.3 - 10 Cabang)
+                      </SelectLabel>
+                      {branches.filter((b) => b.class === "B.3").map((b) => (
+                        <SelectItem key={b.id} value={b.id}>
+                          {b.code} - {b.name} ({b.class})
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                    <SelectGroup>
+                      <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                        Total B4 (Kelas B.4 - 12 Cabang)
+                      </SelectLabel>
+                      {branches.filter((b) => b.class === "B.4").map((b) => (
+                        <SelectItem key={b.id} value={b.id}>
+                          {b.code} - {b.name} ({b.class})
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Data perolehan akan langsung diarahkan ke antrean pipeline cabang yang dipilih.
+                </p>
+                {errors.branchId ? <p className="text-xs font-medium text-rose-600">{errors.branchId}</p> : null}
               </div>
 
               {/* Customer Name */}

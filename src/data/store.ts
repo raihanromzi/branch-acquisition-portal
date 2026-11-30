@@ -31,12 +31,14 @@ interface PortalState {
   submissions: AcquisitionSubmission[]
   pipeline: BranchPipelineEntry[]
   intakeDraft: IntakeDraft | null
+  selectedBranchId: string
 }
 
 const seedState = (): PortalState => ({
   submissions: structuredClone(submissions),
   pipeline: structuredClone(pipeline),
   intakeDraft: null,
+  selectedBranchId: "ALL",
 })
 
 let state: PortalState = seedState()
@@ -121,14 +123,14 @@ export function submitAcquisition(input: Record<string, unknown>) {
       fieldErrors: { productCode: "Select a product for this type" },
     }
   }
-  const { nip: submittedNip, ...fields } = validated.data
+  const { nip: submittedNip, branchId: submittedBranchId, ...fields } = validated.data
   void submittedNip
   const submission: AcquisitionSubmission = {
-    id: `SUB-${Date.now().toString(36)}`,
+    id: `SUB-${Date.now().toString(36).toUpperCase()}`,
     submittedAt: new Date().toISOString(),
     nip: staffMember.nip,
     staffName: staffMember.name,
-    branchId: staffMember.branchId,
+    branchId: submittedBranchId || staffMember.branchId,
     productName: product.name,
     nbdsResult: classifyNbds(fields.cif),
     status: "WAITING_APPROVAL",
@@ -234,6 +236,10 @@ export function setIntakeDraft(draft: IntakeDraft) {
 
 export function clearIntakeDraft() {
   commit({ ...state, intakeDraft: null })
+}
+
+export function setSelectedBranch(branchId: string) {
+  commit({ ...state, selectedBranchId: branchId })
 }
 
 export function reset() {

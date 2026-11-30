@@ -1,5 +1,6 @@
 # Spesifikasi Sistem & Blueprint Desain (Specs)
 **Branch Acquisition & Monitoring Portal — Bank Mandiri**
+*Multi-Branch Architecture & Branch-Isolated Pipeline System*
 
 ---
 
@@ -8,117 +9,213 @@ Di lapangan, tim sales dan akuisisi perbankan—mencakup unit payroll, individu/
 - **Fragmentasi Link Input**: Terlalu banyak link Google Forms terpisah untuk masing-masing produk (individu, giro, payroll, prioritas, merchant), menyebabkan kebingungan dan beban administratif tinggi bagi sales di lapangan.
 - **Tingginya Tingkat Kegagalan Tarik Data ORFS**: Kesalahan pengetikan NIP (Nomor Induk Pegawai), ketidaksesuaian format tanggal/nominal, atau kode produk mengakibatkan data akuisisi gugur saat ditarik oleh tim ORFS (*Offices Retail Funding Solution*).
 - **Ketidakjelasan Status GMM & New CIF**: Tidak adanya pengecekan instan terhadap status *New CIF* di NBDS membuat sales tidak mengetahui apakah perolehan tersebut memenuhi syarat diakui sebagai GMM (*Gross Margin/Growth Metrics*).
-- **Monitoring Cabang yang Terpisah-pisah**: Pelacakan pipeline kunjungan nasabah, pembagian PIC, dan monitoring performa cabang (data EDA/Senator, EDC, Livin' Merchant) tersebar di berbagai spreadsheet manual tanpa integrasi visual pemetaan spasial (*GIS*).
+- **Kebutuhan Multi-Cabang (Multi-Branch)**: Setiap kantor cabang memiliki portofolio, pipeline nasabah, dan PIC yang berbeda-beda. Sistem lama tidak mampu memisahkan pipeline per cabang, sehingga data tercampur dan menyulitkan supervisor cabang melakukan monitoring harian.
 
 ---
 
-## 2. Visi & Tujuan Sistem
-Membangun sebuah *all-in-one web portal* modern berbasis **Next.js** yang di-deploy di **Vercel** dengan arsitektur dashboard terpadu (*single unified dashboard*). Sistem ini menyediakan:
-1. **Satu Pintu Input Dinamis**: Formulir tunggal cerdas (*Dynamic Conditional Intake Form*) untuk semua segmen perolehan.
-2. **Validasi Instan & Otomasi NIP**: Validasi langsung saat mengetik NIP beserta auto-fill profil pegawai, serta simulasi NBDS untuk verifikasi *New CIF*.
-3. **Manajemen Pipeline & Batch Closing Cabang**: Pelacakan checklist harian per nasabah dengan fitur penutupan malam hari kolektif (*Supervisor Central Batch Closing*).
-4. **Monitoring EDA & GIS Clustering**: Visualisasi performa cabang, pemetaan merchant LVM/EDC, deteksi anomali EDC aktif ber-volume rendah, dan optimasi rute kunjungan sales.
-5. **Katalog Produk Interaktif & Pitch Kit**: Alat bantu sosialisasi produk di hadapan nasabah yang dilengkapi kalkulator simulasi.
-6. **Laporan Otomatis & Executive One-Pager**: Ekspor PDF khusus 1 halaman A4 pas cetak untuk pimpinan serta ekspor Excel multi-sheet.
+## 2. Visi & Arsitektur Multi-Cabang (*Multi-Branch Architecture*)
+Membangun sebuah *all-in-one web portal* modern berbasis **Next.js** yang di-deploy di **Vercel** dengan fondasi **Multi-Cabang Hierarkis**:
+1. **Global Branch Selector / Switcher**: Pengguna (Supervisor, BM, Sales, maupun Regional) dapat memilih melihat data **Satu Cabang Spesifik** (misal: *14100 Surabaya Gentengkali*) atau **Konsolidasi Seluruh Cabang Area** (*Area 141 Surabaya Gentengkali*).
+2. **Form Intake dengan Routing Cabang**: Form tunggal cerdas (*Dynamic Conditional Intake Form*) mewajibkan pemilihan **Kode Cabang Tujuan**. Setiap data perolehan otomatis diarahkan ke antrean approval dan pipeline cabang yang dipilih.
+3. **Pipeline Terisolasi per Cabang**: Tiap cabang memiliki daftar pipeline, tahapan prospek, penugasan PIC, dan checklist pekerjaan yang mandiri dan tidak saling tumpang tindih.
+4. **Validasi Instan & Otomasi NIP**: Validasi NIP langsung saat mengetik dengan auto-fill nama sales dan rekomendasi cabang asal. Simulasi NBDS mengecek status *New CIF* (GMM).
+5. **Supervisor Batch Closing per Cabang**: Supervisor cabang dapat menutup dan menandai status *Done* kunjungan harian secara kolektif khusus untuk cabang mereka.
+6. **Monitoring EDA & GIS Spasial per Cabang**: Peta Leaflet memetakan merchant di sekitar koordinat cabang terpilih, mendeteksi EDC aktif bersales volume rendah, dan menghitung rute kunjungan.
+7. **Laporan & Eksekutif One-Pager**: Ekspor PDF 1 halaman A4 dan Excel multi-tab yang dapat difilter per cabang maupun konsolidasi area.
 
 ---
 
-## 3. Keputusan Desain Terpilih (*Grilling Results*)
+## 3. Diagram Alur & Arsitektur Sistem
 
-| No | Dimensi Arsitektur | Keputusan Final | Rasional & Cara Kerja |
-|---|---|---|---|
-| **1** | **Deployment & Lingkungan** | **UI/UX Prototype (Vercel)** | Next.js dideploy di Vercel publik dengan arsitektur cloud/local database & mock data realistis agar dapat diakses instan oleh penguji tanpa hambatan firewall intranet. |
-| **2** | **Arsitektur Form Intake** | **Dynamic Conditional Form (Single URL)** | Form tunggal di mana sales memilih jenis perolehan (Individu, Pebisnis, Payroll, Prioritas, Merchant OTBR), lalu field form otomatis menyesuaikan secara dinamis. |
-| **3** | **Validasi NIP & NBDS** | **Instant Pre-Validation & Auto-fill** | Input NIP langsung mencocokkan ke master NIP, mengunci auto-fill nama & cabang, dan memblokir submit jika NIP tidak valid. Simulasi NBDS mendeteksi status *New CIF*. |
-| **4** | **Operasional Harian Cabang** | **Supervisor Central Batch Closing** | Tim sales cukup mengabarkan laporan via chat; Supervisor / Branch Manager menutup dan mencentang status *Done* harian secara kolektif di dashboard. |
-| **5** | **Monitoring EDA & GIS Map** | **Full GIS Clustering & Route Optimization** | Peta interaktif (Leaflet) dengan clustering merchant, penanda merah untuk EDC aktif dengan sales volume kecil, dan rute kunjungan harian yang dioptimasi. |
-| **6** | **Katalog Produk & Sales Kit** | **Interactive Pitch Kit + Simulators** | Katalog interaktif dengan kalkulator simulasi bunga & MDR EDC, serta tombol *'Ajukan Produk Ini'* yang membuka form intake dengan kode terisi otomatis. |
-| **7** | **Pelaporan & Ekspor** | **1-Page A4 PDF & Multi-Tab Excel** | Template PDF dirancang pas 1 halaman A4 untuk pimpinan, serta ekspor Excel (.xlsx) 3 sheet via SheetJS (Rekap Cabang, Pipeline, Merchant/EDC). |
-| **8** | **Navigasi & Akses Pengguna** | **Single Unified Dashboard with Open Tabs** | Semua modul dapat diakses langsung melalui tab navigasi terbuka tanpa sekat login/logout yang rumit saat sesi demonstrasi. |
+```mermaid
+flowchart TD
+    subgraph Header ["🌐 Global Navigation & Context"]
+        BranchContext["🏢 Branch Selector Context\n[Area 141 / Cabang Pilihan (e.g. 14100, 14143, dll.)]"]
+    end
+
+    subgraph FormIntake ["📝 Modul Form Intake Terpusat (/intake)"]
+        F1["Pilih Jenis Perolehan (Individu, Pebisnis, Payroll, Prioritas, Merchant)"]
+        F2["Input NIP Sales (Validasi Live & Auto-Fill Nama Sales)"]
+        F3["Wajib: Pilih Kode Cabang Tujuan (Dropdown 31 Cabang Area 141)"]
+        F4["Submit Data Perolehan"]
+        F1 --> F2 --> F3 --> F4
+    end
+
+    subgraph BranchRouting ["🔀 Branch Routing & Storage Engine"]
+        RouteLogic{"Routing Berdasarkan\nKode Cabang"}
+        F4 --> RouteLogic
+        RouteLogic -->|"Cabang 14100"| B14100[("Data & Pipeline\nCabang 14100")]
+        RouteLogic -->|"Cabang 14143"| B14143[("Data & Pipeline\nCabang 14143")]
+        RouteLogic -->|"Cabang Lainnya..."| BOther[("Data & Pipeline\nCabang Terkait...")]
+    end
+
+    subgraph BranchViews ["📊 Dashboard Views (Tersaring per Cabang)"]
+        V1["✅ Approval Queue Cabang (NBDS / New CIF)"]
+        V2["📋 Pipeline & Daily Checklist Cabang"]
+        V3["🌙 Night Batch Closing Supervisor Cabang"]
+        V4["🗺️ GIS Map & Low-Volume EDC Alert Cabang"]
+        V5["📑 Laporan & Export (Per Cabang / Konsolidasi)"]
+    end
+
+    BranchContext --> BranchViews
+    B14100 & B14143 & BOther -.-> BranchViews
+```
 
 ---
 
-## 4. Rincian Modul & Fitur Aplikasi
+## 4. Master Data Cabang (Area 141 Surabaya Gentengkali)
+Sistem dilengkapi dengan master data jaringan 31 cabang di bawah **Area 141 Surabaya Gentengkali**, dikelompokkan berdasarkan Kelas Cabang (Kls Cab):
+
+```
+Area 141: Surabaya Gentengkali (Kanca Induk)
+├── Total B1 (Kelas B.1 - Cabang Utama & Besar)
+│   ├── 14143 : Surabaya Pahlawan (B.1)
+│   ├── 14107 : Surabaya Darmo Permai (B.1)
+│   ├── 14108 : Sidoarjo (B.1)
+│   └── 14100 : Surabaya Gentengkali (B.1)
+│
+├── Total B2 (Kelas B.2)
+│   ├── 14101 : Surabaya Sungkono (B.2)
+│   ├── 14102 : Surabaya Bandara Juanda (B.2)
+│   ├── 14135 : Surabaya Menanggal (B.2)
+│   ├── 14116 : Surabaya Pakuwon (B.2)
+│   └── 14106 : Surabaya Darmo Park (B.2)
+│
+├── Total B3 (Kelas B.3)
+│   ├── 14113 : Surabaya Darmo Indah (B.3)
+│   ├── 14136 : Surabaya Citra Raya G-Walk (B.3)
+│   ├── 14133 : Surabaya Telkom Ketintang (B.3)
+│   ├── 14122 : Sidoarjo Krian (B.3)
+│   ├── 14128 : Sidoarjo Sedati (B.3)
+│   ├── 14115 : Sidoarjo Gateway (B.3)
+│   ├── 14110 : Sidoarjo Pahlawan (B.3)
+│   ├── 14117 : Sidoarjo Sepanjang (B.3)
+│   ├── 14134 : Surabaya Wiyung (B.3)
+│   └── 14114 : Sidoarjo Candi (B.3)
+│
+└── Total B4 (Kelas B.4 - Cabang Pembantu & Sentra Layanan)
+    ├── 14139 : Surabaya Unesa (B.4)
+    ├── 14137 : Surabaya Margomulyo (B.4)
+    ├── 14125 : Surabaya Tembok Dukuh (B.4)
+    ├── 14186 : Sidoarjo Porong (B.4)
+    ├── 14109 : Surabaya Kupang Jaya (B.4)
+    ├── 14142 : Surabaya Pakuwon Mal (B.4)
+    ├── 14183 : Sidoarjo Sarirogo (B.4)
+    ├── 14145 : Surabaya Dupak Square (B.4)
+    ├── 14148 : Surabaya Lidah Wetan (B.4)
+    ├── 14132 : Sidoarjo Gedangan (B.4)
+    ├── 14141 : Surabaya Manukan (B.4)
+    └── 14177 : Sidoarjo Tulangan (B.4)
+```
+
+---
+
+## 5. Rincian Modul & Fitur Aplikasi
 
 ### Modul 1: Form Intake Perolehan Terpusat (`/intake`)
-- **Tipe Perolehan**:
+- **Field Wajib Pemilihan Cabang**:
+  - Dropdown searchable **Kode & Nama Cabang Tujuan** (31 cabang Area 141 yang dikelompokkan rapi per kelas B1–B4).
+  - *Smart Auto-fill*: Saat sales mengetik NIP, sistem otomatis menyarankan cabang *home-base* pegawai tersebut, namun tetap dapat diubah jika akuisisi ditujukan untuk cabang mitra lain.
+- **Tipe Perolehan Dinamis**:
   1. *Individu* (Tabungan Now, Tabungan Reguler, Deposito Ritel)
   2. *Pebisnis* (Tabungan Bisnis, Giro Rupiah/Valas)
-  3. *Payroll (Pipeline)* (Akuisisi institusi/perusahaan, estimasi jumlah pegawai, potensi saldo)
+  3. *Payroll (Pipeline)* (Akuisisi korporat, estimasi pegawai, potensi dana kelolaan)
   4. *Prioritas (Pipeline)* (Calon nasabah affluent, estimasi AUM min. Rp 1 Miliar/Rp 500 Juta)
-  5. *Merchant OTBR* (Pengajuan EDC baru, Livin' Merchant QRIS, foto toko, estimasi sales volume)
+  5. *Merchant OTBR* (Pengajuan EDC baru, Livin' Merchant QRIS, foto toko, estimasi volume)
 - **Validasi Cerdas**:
-  - Validasi NIP real-time terhadap Master Pegawai (menampilkan nama sales dan unit cabang asal).
+  - Pengecekan NIP real-time (mencegah salah NIP yang membuat data gugur di ORFS).
   - Masking otomatis format mata uang Rupiah (`Rp xxx.xxx.xxx`).
   - Dropdown kode produk baku Bank Mandiri.
-  - Tanggal akuisisi/kunjungan dengan batasan kalender valid.
+  - Tanggal akuisisi/kunjungan dengan kalender interaktif.
 
-### Modul 2: Monitoring & Approval Perolehan (`/approval`)
+### Modul 2: Monitoring & Approval Perolehan Cabang (`/approval`)
+- **Tampilan Berdasarkan Cabang**:
+  - Filter otomatis mengikuti *Branch Context* yang aktif di dashboard.
+  - Supervisor hanya melihat dan memproses antrean approval untuk cabang mereka (atau pimpinan area melihat seluruh cabang).
 - **Alur Status Perolehan**:
-  - `Menunggu Approval`: Data baru masuk setelah NIP tervalidasi.
-  - `Diterima (GMM)`: Disetujui oleh Branch Manager/Admin, CIF terkonfirmasi *New CIF* di simulasi NBDS.
-  - `Ditolak (NIP/CIF Salah)`: Ditolak dengan catatan perbaikan yang jelas.
-  - `Selesai`: Tahap implementasi/pembukuan tuntas.
-- **Log Simulasi NBDS**: Indikator apakah CIF terdeteksi sebagai nasabah baru (*New CIF*) atau nasabah lama (*Existing CIF*), sebagai penentu lolos perhitungan GMM.
+  - `Menunggu Approval`: Data baru masuk setelah NIP & Kode Cabang tervalidasi.
+  - `Diterima (GMM)`: Disetujui oleh Supervisor/BM, CIF terkonfirmasi *New CIF* di simulasi NBDS.
+  - `Ditolak (NIP/CIF Salah)`: Ditolak dengan catatan revisi yang jelas bagi sales.
+  - `Selesai`: Pembukuan/akuisisi tuntas.
+- **Simulasi NBDS**: Deteksi instan status nasabah baru (*New CIF*) vs nasabah lama (*Existing CIF*) sebagai syarat mutlak GMM.
 
 ### Modul 3: Manajemen Pipeline & Operasional Cabang (`/pipeline`)
-- **Matriks Pipeline Cabang**:
-  - Filter per Cabang (e.g. KC Jakarta Thamrin, KC Surabaya Pemuda, dsb.) dan PIC yang ditugaskan.
-  - Detail tahapan pipeline: *Prospecting* → *Pitching* → *Dokumen/Berkas* → *PKS/MoU* → *Live/Akuisisi*.
+- **Pipeline Mandiri & Terisolasi Tiap Cabang**:
+  - Tiap cabang mengelola pipeline nasabah dan daftar PIC masing-masing (misal: Cabang 14143 memiliki 15 pipeline, Cabang 14100 memiliki 8 pipeline).
+  - Detail tahapan: *Prospecting* → *Pitching* → *Dokumen/Berkas* → *PKS/MoU* → *Live/Akuisisi*.
   - Riwayat kunjungan dan checklist pekerjaan per nasabah.
-- **Panel Batch Closing Malam Hari**:
-  - Ringkasan kunjungan terjadwal hari ini.
-  - Tombol seleksi kolektif dan konfirmasi satu klik: *"Tandai Kunjungan Selesai (Done)"* untuk Branch Manager / Supervisor di malam hari.
+- **Supervisor Central Batch Closing (Malam Hari)**:
+  - Tim sales lapangan hanya melaporkan update via chat.
+  - Supervisor membuka menu pipeline cabang di malam hari, memeriksa daftar kunjungan terjadwal hari ini, dan mencentang *Done* secara kolektif per cabang.
 
 ### Modul 4: Monitoring EDA, Pemetaan GIS & Rute Kunjungan (`/monitoring-gis`)
-- **Indikator Kinerja EDA (Senator)**:
-  - Metrik KPI: Unit Wholesale (CB), Portofolio Tabungan, Pertumbuhan Merchant, Aktivitas Livin' Merchant (LVM), dan Penetrasi EDC.
+- **Indikator Kinerja EDA Cabang**:
+  - Metrik KPI per cabang: Portofolio Tabungan, Pertumbuhan Merchant, Aktivitas Livin' Merchant (LVM), dan Penetrasi EDC aktif.
 - **Peta Spasial GIS (Leaflet + Marker Clustering)**:
-  - Pemetaan titik merchant di sekitar area kantor cabang.
-  - Penanda Khusus: Marker Merah berkedip (*Alert*) untuk merchant ber-EDC aktif namun *sales volume* di bawah batas minimum (< Rp 5 Juta/bulan atau < 10 transaksi).
-  - Drawer detail merchant: data CIF, volume penjualan bulanan, skema MDR saat ini, dan tombol *"Jadwalkan Kunjungan/Intervensi Kasir"*.
+  - Peta otomatis terpusat pada koordinat kantor cabang yang dipilih.
+  - Menampilkan sebaran titik merchant di area teritorial cabang tersebut.
+  - **Penanda Khusus (Red Flag Alert)**: Marker merah berkedip untuk EDC aktif dengan sales volume rendah (< Rp 5 Juta/bulan atau < 10 transaksi).
+  - Drawer detail: CIF, sales volume, MDR, dan tombol instan *"Tambahkan ke Pipeline Intervensi Cabang"*.
 - **Optimasi Rute Kunjungan**:
-  - Kalkulasi jalur kunjungan terpendek dari titik kantor cabang menuju merchant-merchant bermasalah untuk efisiensi bahan bakar dan waktu PIC.
+  - Rekomendasi jalur kunjungan terpendek dari kantor cabang terpilih menuju titik-titik merchant bermasalah.
 
 ### Modul 5: Katalog Produk Bank Mandiri & Pitch Kit (`/catalog`)
-- **Direktori Produk Multi-Segmen**:
-  - Retail, Bisnis/Giro, Payroll Corporate, Mandiri Prioritas & Wealth Management, Livin' Merchant & EDC.
-- **Kalkulator Simulasi Interaktif**:
-  - *Simulasi Tabungan & Deposito*: Perhitungan estimasi imbal hasil/bunga berdasarkan tenor dan nominal.
-  - *Simulasi Penghematan MDR EDC*: Perbandingan skema fee transaksi untuk meyakinkan calon merchant.
-- **Direct Apply Action**: Tombol di setiap kartu produk yang langsung mengarahkan pengguna ke Form Intake dengan jenis dan kode produk yang telah terisi (*pre-filled*).
+- Direktori produk Mandiri terfilter (Individu, Bisnis, Payroll, Prioritas, Merchant).
+- Kalkulator simulasi imbal hasil simpanan dan simulasi komparasi MDR EDC.
+- Tombol *'Ajukan Produk Ini'* yang membuka form intake dengan kode produk dan cabang aktif terisi otomatis.
 
 ### Modul 6: Laporan Harian & Executive Summary (`/reports`)
-- **Executive One-Pager (PDF A4)**:
-  - Tata letak kompak 1 halaman A4 bebas scroll potong: Ringkasan KPI cabang, rasio pencapaian target perolehan, highlight cabang unggul & cabang dengan EDC bermasalah.
-  - Generator PDF sisi klien (*client-side render/print layout*).
-- **Multi-Tab Excel Export (.xlsx)**:
-  - Menggunakan SheetJS:
-    - *Sheet 1*: Rekap Performa Cabang & Metrik EDA.
-    - *Sheet 2*: Log Seluruh Pipeline & Status Kunjungan.
+- **Pilihan Lingkup Laporan**:
+  - Mode Laporan Cabang Tunggal (Laporan operasional untuk Branch Manager).
+  - Mode Konsolidasi Area 141 (Laporan ringkas seluruh 31 cabang untuk Pimpinan Area/Pusat).
+- **Format Output**:
+  - **PDF 1 Halaman A4 (Executive One-Pager)**: Ringkas, pas dicetak, mencakup KPI utama, perolehan tertinggi, dan daftar cabang dengan EDC bermasalah.
+  - **Excel Multi-Tab (.xlsx)**:
+    - *Sheet 1*: Rekap Performa DPK & EDC per Cabang (B1–B4).
+    - *Sheet 2*: Detail Seluruh Pipeline Cabang Terpilih.
     - *Sheet 3*: Master Data Merchant & Status EDC/LVM.
 
 ---
 
-## 5. Struktur Data & Entitas Utama
+## 6. Struktur Data & Entitas Utama (TypeScript Schema)
 
 ```typescript
+// Entitas Cabang Bank Mandiri
+export interface BankBranch {
+  kodeCabang: string;       // e.g. "14100", "14143"
+  namaCabang: string;       // e.g. "Surabaya Gentengkali", "Surabaya Pahlawan"
+  areaKode: string;         // e.g. "141"
+  areaNama: string;         // e.g. "Surabaya Gentengkali"
+  kelasCabang: "B.1" | "B.2" | "B.3" | "B.4";
+  alamat: string;
+  telepon: string;
+  koordinat: {
+    lat: number;
+    lng: number;
+  };
+}
+
 // Entitas Master Pegawai & Sales
 export interface SalesOfficer {
   nip: string;              // e.g. "198701012015011001"
   nama: string;             // e.g. "Budi Santoso"
   role: "Sales Individu" | "Sales Payroll" | "Sales Prioritas" | "Merchant Officer";
-  cabangId: string;         // e.g. "KC-JKT-THAMRIN"
-  cabangNama: string;       // e.g. "KC Jakarta Thamrin"
+  homeKodeCabang: string;   // e.g. "14143"
+  homeNamaCabang: string;   // e.g. "Surabaya Pahlawan"
 }
 
-// Entitas Perolehan (Submission)
+// Entitas Perolehan (Submission) dengan Routing Cabang
 export interface AcquisitionSubmission {
   id: string;
   timestamp: string;
   nip: string;
   namaSales: string;
-  cabangId: string;
+  
+  // Routing Cabang
+  kodeCabang: string;       // e.g. "14100" (Cabang yang dituju)
+  namaCabang: string;       // e.g. "Surabaya Gentengkali"
+  kelasCabang: "B.1" | "B.2" | "B.3" | "B.4";
+  
   jenisPerolehan: "INDIVIDU" | "PEBISNIS" | "PAYROLL" | "PRIORITAS" | "MERCHANT_OTBR";
   namaNasabah: string;
   cif?: string;
@@ -133,10 +230,11 @@ export interface AcquisitionSubmission {
   catatan?: string;
 }
 
-// Entitas Pipeline Cabang & Kunjungan
+// Entitas Pipeline Cabang (Isolated per Cabang)
 export interface BranchPipeline {
   id: string;
-  cabangId: string;
+  kodeCabang: string;       // Terikat ke cabang tertentu
+  namaCabang: string;
   namaNasabah: string;
   kategori: "PAYROLL" | "PRIORITAS" | "PEBISNIS" | "MERCHANT";
   tahap: "PROSPECTING" | "PITCHING" | "DOKUMEN" | "MOU" | "AKUISISI";
@@ -156,30 +254,31 @@ export interface BranchPipeline {
   }[];
 }
 
-// Entitas Merchant & Status EDC
+// Entitas Merchant & Status EDC per Cabang
 export interface MerchantGeoData {
   id: string;
   namaToko: string;
   pemilik: string;
   cif: string;
   area: string;
-  cabangId: string;
+  kodeCabang: string;       // Relasi ke kantor cabang pembina
+  namaCabang: string;
   lat: number;
   lng: number;
   statusEdc: "AKTIF" | "TIDAK_AKTIF" | "QRIS_ONLY";
   salesVolumeBulanan: number;
   jumlahTransaksi: number;
   mdrPersen: number;
-  isBermasalah: boolean; // Flagged jika statusEdc == "AKTIF" && salesVolumeBulanan < 5_000_000
+  isBermasalah: boolean;    // Flagged jika statusEdc == "AKTIF" && salesVolumeBulanan < 5_000_000
 }
 ```
 
 ---
 
-## 6. Rencana Implementasi & Tech Stack
+## 7. Rencana Implementasi & Tech Stack
 - **Framework**: Next.js 14+ (App Router), React, TypeScript.
-- **Styling & UI Components**: Tailwind CSS, Lucide React (Icons), Radix UI / Shadcn-style components.
-- **Peta & GIS**: Leaflet, React-Leaflet, Leaflet MarkerCluster.
-- **Export Engine**: SheetJS (`xlsx`) untuk multi-tab spreadsheet, Tailwind Print / CSS `@media print` untuk PDF A4 One-Pager.
-- **State & Data Store**: In-Memory + LocalStorage Engine dengan Realistic Preloaded Seed Data (memungkinkan demo langsung tanpa setup database eksternal).
-- **Deployment**: Vercel Serverless Platform.
+- **Styling & UI**: Tailwind CSS, Lucide React (Icons), Radix UI.
+- **Peta & GIS**: Leaflet, React-Leaflet, Leaflet MarkerCluster (koordinat Surabaya & Sidoarjo).
+- **Export Engine**: SheetJS (`xlsx`) untuk laporan multi-tab Excel, CSS `@media print` untuk PDF A4 One-Pager.
+- **State & Store**: Multi-Branch Context State dengan LocalStorage Persistence & Preloaded Seed Data 31 Cabang Area 141.
+- **Deployment**: Vercel Platform.

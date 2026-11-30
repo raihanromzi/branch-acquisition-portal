@@ -13,6 +13,7 @@ export const PRIORITY_AUM_MINIMUM = 500_000_000
 
 const base = {
   nip: z.string(),
+  branchId: z.string().trim().min(1, "Kode cabang tujuan wajib dipilih"),
   customerName: z.string().trim().min(1, "Customer name is required"),
   cif: z.string().trim().optional(),
   productCode: z.string().min(1, "Select a product"),

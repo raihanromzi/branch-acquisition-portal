@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 
+import { BranchSelect } from "@/components/intake/branch-select"
 import { DateField } from "@/components/intake/date-field"
 import { NipField } from "@/components/intake/nip-field"
 import { ProductSelect } from "@/components/intake/product-select"
@@ -18,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { clearIntakeDraft, submitAcquisition } from "@/src/data/store"
+import { clearIntakeDraft, lookupStaff, submitAcquisition } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
 import type { AcquisitionType } from "@/src/types/entities"
 
@@ -27,6 +28,7 @@ const TYPES = Object.keys(TYPE_LABEL) as AcquisitionType[]
 const empty = {
   acquisitionType: "INDIVIDUAL" as AcquisitionType,
   nip: "",
+  branchId: "",
   customerName: "",
   cif: "",
   productCode: "",
@@ -39,13 +41,15 @@ const empty = {
 }
 
 export function IntakeForm({ onSubmitted }: { onSubmitted: (id: string) => void }) {
-  const { intakeDraft } = useStore()
-  const [form, setForm] = useState(empty)
+  const { intakeDraft, selectedBranchId } = useStore()
+  const [form, setForm] = useState(() => ({
+    ...empty,
+    branchId: selectedBranchId && selectedBranchId !== "ALL" ? selectedBranchId : "",
+  }))
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!intakeDraft) return
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirroring external store data into local form state on catalog prefill
     setForm((current) => ({
       ...current,
       acquisitionType: intakeDraft.acquisitionType,
@@ -56,6 +60,14 @@ export function IntakeForm({ onSubmitted }: { onSubmitted: (id: string) => void 
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }))
+  }
+
+  function handleNipChange(newNip: string) {
+    update("nip", newNip)
+    const staffMember = lookupStaff(newNip)
+    if (staffMember && !form.branchId) {
+      update("branchId", staffMember.branchId)
+    }
   }
 
   function submit() {
@@ -69,7 +81,10 @@ export function IntakeForm({ onSubmitted }: { onSubmitted: (id: string) => void 
       return
     }
     setErrors({})
-    setForm(empty)
+    setForm({
+      ...empty,
+      branchId: selectedBranchId && selectedBranchId !== "ALL" ? selectedBranchId : "",
+    })
     onSubmitted(result.submission.id)
   }
 
@@ -83,7 +98,7 @@ export function IntakeForm({ onSubmitted }: { onSubmitted: (id: string) => void 
       }}
     >
       <div className="flex flex-col gap-2">
-        <Label>Acquisition type</Label>
+        <Label>Jenis Perolehan (Acquisition Type)</Label>
         <Select value={type} onValueChange={(value) => update("acquisitionType", value as AcquisitionType)}>
           <SelectTrigger className="w-full">
             <SelectValue />
@@ -99,42 +114,84 @@ export function IntakeForm({ onSubmitted }: { onSubmitted: (id: string) => void 
           </SelectContent>
         </Select>
       </div>
-      <NipField value={form.nip} error={errors.nip} onChange={(value) => update("nip", value)} />
+
+      <NipField value={form.nip} error={errors.nip} onChange={handleNipChange} />
+
+      <BranchSelect
+        value={form.branchId}
+        error={errors.branchId}
+        onChange={(val) => update("branchId", val)}
+      />
+
       <div className="flex flex-col gap-2">
-        <Label htmlFor="customerName">Customer name</Label>
-        <Input id="customerName" value={form.customerName} aria-invalid={Boolean(errors.customerName)} onChange={(event) => update("customerName", event.target.value)} />
-        {errors.customerName ? <p className="text-sm text-danger">{errors.customerName}</p> : null}
+        <Label htmlFor="customerName">Nama Nasabah / Perusahaan <span className="text-destructive">*</span></Label>
+        <Input
+          id="customerName"
+          placeholder="Nama lengkap nasabah atau entitas bisnis"
+          value={form.customerName}
+          aria-invalid={Boolean(errors.customerName)}
+          onChange={(event) => update("customerName", event.target.value)}
+        />
+        {errors.customerName ? <p className="text-sm text-destructive">{errors.customerName}</p> : null}
       </div>
+
       <div className="flex flex-col gap-2">
-        <Label htmlFor="cif">CIF</Label>
-        <Input id="cif" value={form.cif} onChange={(event) => update("cif", event.target.value)} />
+        <Label htmlFor="cif">CIF Nasabah (Opsional / Simulasi NBDS)</Label>
+        <Input
+          id="cif"
+          placeholder="Nomor CIF (10 digit angka jika ada)"
+          value={form.cif}
+          onChange={(event) => update("cif", event.target.value)}
+        />
       </div>
+
       <ProductSelect type={type} value={form.productCode} error={errors.productCode} onChange={(value) => update("productCode", value)} />
       <DateField value={form.visitDate} error={errors.visitDate} onChange={(value) => update("visitDate", value)} />
+
       {type === "INDIVIDUAL" || type === "BUSINESS" ? (
-        <RupiahInput id="amount" label="Amount" value={form.amount} error={errors.amount} onChange={(value) => update("amount", value)} />
+        <RupiahInput id="amount" label="Nominal Pengajuan / Setoran Awal" value={form.amount} error={errors.amount} onChange={(value) => update("amount", value)} />
       ) : null}
+
       {type === "PAYROLL" ? (
         <div className="flex flex-col gap-2">
-          <Label htmlFor="estimatedEmployees">Estimated employees</Label>
-          <Input id="estimatedEmployees" inputMode="numeric" className="text-right tabular-nums" value={form.estimatedEmployees} aria-invalid={Boolean(errors.estimatedEmployees)} onChange={(event) => update("estimatedEmployees", event.target.value)} />
-          {errors.estimatedEmployees ? <p className="text-sm text-danger">{errors.estimatedEmployees}</p> : null}
+          <Label htmlFor="estimatedEmployees">Estimasi Jumlah Karyawan (Potensi Payroll) <span className="text-destructive">*</span></Label>
+          <Input
+            id="estimatedEmployees"
+            inputMode="numeric"
+            placeholder="Jumlah karyawan (cth: 150)"
+            className="text-right tabular-nums"
+            value={form.estimatedEmployees}
+            aria-invalid={Boolean(errors.estimatedEmployees)}
+            onChange={(event) => update("estimatedEmployees", event.target.value)}
+          />
+          {errors.estimatedEmployees ? <p className="text-sm text-destructive">{errors.estimatedEmployees}</p> : null}
         </div>
       ) : null}
+
       {type === "PRIORITY" ? (
-        <RupiahInput id="estimatedAum" label="Estimated AUM" value={form.estimatedAum} error={errors.estimatedAum} onChange={(value) => update("estimatedAum", value)} />
+        <RupiahInput id="estimatedAum" label="Estimasi AUM (Min. Rp 500 Juta)" value={form.estimatedAum} error={errors.estimatedAum} onChange={(value) => update("estimatedAum", value)} />
       ) : null}
+
       {type === "MERCHANT_OTBR" ? (
         <>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="edcType">EDC type</Label>
-            <Input id="edcType" value={form.edcType} aria-invalid={Boolean(errors.edcType)} onChange={(event) => update("edcType", event.target.value)} />
-            {errors.edcType ? <p className="text-sm text-danger">{errors.edcType}</p> : null}
+            <Label htmlFor="edcType">Tipe EDC / QRIS <span className="text-destructive">*</span></Label>
+            <Input
+              id="edcType"
+              placeholder="Cth: Android Portable EDC / QRIS Statis"
+              value={form.edcType}
+              aria-invalid={Boolean(errors.edcType)}
+              onChange={(event) => update("edcType", event.target.value)}
+            />
+            {errors.edcType ? <p className="text-sm text-destructive">{errors.edcType}</p> : null}
           </div>
-          <RupiahInput id="estimatedSalesVolume" label="Estimated sales volume" value={form.estimatedSalesVolume} error={errors.estimatedSalesVolume} onChange={(value) => update("estimatedSalesVolume", value)} />
+          <RupiahInput id="estimatedSalesVolume" label="Estimasi Sales Volume Bulanan" value={form.estimatedSalesVolume} error={errors.estimatedSalesVolume} onChange={(value) => update("estimatedSalesVolume", value)} />
         </>
       ) : null}
-      <Button type="submit">Submit acquisition</Button>
+
+      <Button type="submit" className="mt-2 w-full font-medium">
+        Kirim Perolehan ke Cabang
+      </Button>
     </form>
   )
 }

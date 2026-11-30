@@ -1,68 +1,75 @@
 import type { Merchant } from "@/src/types/entities"
+import { branches } from "./branches"
 
-const areas = ["Blok M", "Menteng", "Kuningan", "Dago", "Cihampelas", "Tunjungan", "Gubeng", "Imam Bonjol", "Petisah", "Teuku Umar", "Renon", "Sanur"]
+const areasSurabaya = [
+  "Genteng", "Pahlawan", "Darmo", "Mayjen Sungkono", "Pakuwon", "Krian",
+  "Sidoarjo Kota", "Sedati", "Juanda", "Wiyung", "Gedangan", "Rungkut"
+]
 
-function merchant(index: number, branchId: string, latitude: number, longitude: number, overrides: Partial<Merchant> = {}): Merchant {
+function makeMerchant(
+  index: number,
+  branchId: string,
+  latitude: number,
+  longitude: number,
+  overrides: Partial<Merchant> = {}
+): Merchant {
+  const isProblematic = index % 4 === 0 // Every 4th merchant has low volume alert
   return {
-    id: `MRC-${String(index).padStart(3, "0")}`,
-    storeName: `Toko ${areas[index % areas.length]} ${index}`,
-    owner: `Owner ${index}`,
+    id: `MRC-${String(index).padStart(4, "0")}`,
+    storeName: `Merchant ${areasSurabaya[index % areasSurabaya.length]} ${index}`,
+    owner: `Pemilik ${index}`,
     cif: `9001${String(100000 + index)}`,
-    area: areas[index % areas.length],
+    area: areasSurabaya[index % areasSurabaya.length],
     branchId,
     latitude,
     longitude,
     edcStatus: index % 7 === 0 ? "INACTIVE" : index % 5 === 0 ? "QRIS_ONLY" : "ACTIVE",
-    monthlySales: 6_000_000 + (index % 9) * 1_000_000,
-    monthlyTransactions: 12 + (index % 8),
-    mdrPercent: index % 2 === 0 ? 0.7 : 0.9,
+    monthlySales: isProblematic ? 2_800_000 + (index % 5) * 400_000 : 8_000_000 + (index % 12) * 1_500_000,
+    monthlyTransactions: isProblematic ? 5 + (index % 4) : 18 + (index % 15),
+    mdrPercent: index % 2 === 0 ? 0.7 : 0.8,
     ...overrides,
   }
 }
 
-const branches = [
-  { id: "KC-JKT-THAMRIN", latitude: -6.1944, longitude: 106.8229 },
-  { id: "KC-BDG-DAGO", latitude: -6.885, longitude: 107.613 },
-  { id: "KC-SBY-TUNJUNGAN", latitude: -7.262, longitude: 112.742 },
-  { id: "KC-MDN-IMAM", latitude: 3.583, longitude: 98.673 },
-  { id: "KC-DPS-TEUKU", latitude: -8.67, longitude: 115.212 },
-]
-
-export const merchants: Merchant[] = branches.flatMap((branch, branchIndex) =>
-  Array.from({ length: 20 }, (_, offset) => {
+// Generate 8-12 merchants for each of the 31 branches around its coordinates
+export const merchants: Merchant[] = branches.flatMap((branch, branchIndex) => {
+  const count = branch.class === "B.1" ? 14 : branch.class === "B.2" ? 10 : 8
+  return Array.from({ length: count }, (_, offset) => {
     const index = branchIndex * 20 + offset + 1
-    const ring = Math.floor(offset / 5)
-    const angle = (offset % 5) * ((Math.PI * 2) / 5)
-    return merchant(
+    const ring = Math.floor(offset / 4)
+    const angle = (offset % 4) * ((Math.PI * 2) / 4) + (branchIndex * 0.2)
+    // Offset roughly 300m - 1.2km from branch
+    const latOffset = Math.cos(angle) * (0.003 + ring * 0.0025)
+    const lngOffset = Math.sin(angle) * (0.003 + ring * 0.0025)
+
+    return makeMerchant(
       index,
       branch.id,
-      branch.latitude + Math.cos(angle) * (0.004 + ring * 0.003),
-      branch.longitude + Math.sin(angle) * (0.004 + ring * 0.003),
+      branch.latitude + latOffset,
+      branch.longitude + lngOffset
     )
-  }),
-)
+  })
+})
 
-merchants[0] = merchant(1, "KC-JKT-THAMRIN", -6.197, 106.825, {
-  storeName: "Warung Alert Thamrin",
-  edcStatus: "ACTIVE",
-  monthlySales: 3_000_000,
-  monthlyTransactions: 14,
-})
-merchants[1] = merchant(2, "KC-JKT-THAMRIN", -6.191, 106.819, {
-  storeName: "Kopi Aman Thamrin",
-  edcStatus: "ACTIVE",
-  monthlySales: 8_000_000,
-  monthlyTransactions: 12,
-})
-merchants[2] = merchant(3, "KC-JKT-THAMRIN", -6.2, 106.828, {
-  storeName: "Bakso Alert Menteng",
-  edcStatus: "ACTIVE",
-  monthlySales: 9_000_000,
-  monthlyTransactions: 8,
-})
-merchants[3] = merchant(4, "KC-JKT-THAMRIN", -6.188, 106.816, {
-  storeName: "Toko Batas Tepat",
-  edcStatus: "ACTIVE",
-  monthlySales: 5_000_000,
-  monthlyTransactions: 10,
-})
+// Highlight specific alert merchants for main branches
+const pahlawanIndex = merchants.findIndex((m) => m.branchId === "14143")
+if (pahlawanIndex !== -1) {
+  merchants[pahlawanIndex] = {
+    ...merchants[pahlawanIndex],
+    storeName: "Toko Sembako Pahlawan (Low Volume Alert)",
+    edcStatus: "ACTIVE",
+    monthlySales: 1_850_000,
+    monthlyTransactions: 6,
+  }
+}
+
+const gentengkaliIndex = merchants.findIndex((m) => m.branchId === "14100")
+if (gentengkaliIndex !== -1) {
+  merchants[gentengkaliIndex] = {
+    ...merchants[gentengkaliIndex],
+    storeName: "Warung Kopi Genteng (Low Volume Alert)",
+    edcStatus: "ACTIVE",
+    monthlySales: 2_400_000,
+    monthlyTransactions: 7,
+  }
+}

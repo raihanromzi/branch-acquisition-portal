@@ -1,4 +1,4 @@
-const STORAGE_KEY = "branch-acquisition-portal:v1"
+const STORAGE_KEY = "branch-acquisition-portal:v2"
 
 export function loadState<T>(fallback: T): T {
   if (typeof window === "undefined") return fallback
