@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { clearIntakeDraft, lookupStaff, submitAcquisition } from "@/src/data/store"
+import { clearIntakeDraft, getCatalog, lookupStaff, submitAcquisition } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
 import type { AcquisitionType } from "@/src/types/entities"
 
@@ -42,9 +42,14 @@ const empty = {
 
 export function IntakeForm({ onSubmitted }: { onSubmitted: (id: string) => void }) {
   const { intakeDraft, selectedBranchId } = useStore()
+  const { branches } = getCatalog()
+  const activeBranchId = selectedBranchId && selectedBranchId !== "ALL"
+    ? selectedBranchId
+    : branches[0]?.id ?? "14143"
+
   const [form, setForm] = useState(() => ({
     ...empty,
-    branchId: selectedBranchId && selectedBranchId !== "ALL" ? selectedBranchId : "",
+    branchId: activeBranchId,
   }))
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -59,13 +64,14 @@ export function IntakeForm({ onSubmitted }: { onSubmitted: (id: string) => void 
   }, [intakeDraft])
 
   useEffect(() => {
-    if (selectedBranchId && selectedBranchId !== "ALL") {
-      setForm((current) => ({
-        ...current,
-        branchId: selectedBranchId,
-      }))
-    }
-  }, [selectedBranchId])
+    const targetBranch = selectedBranchId && selectedBranchId !== "ALL"
+      ? selectedBranchId
+      : branches[0]?.id ?? "14143"
+    setForm((current) => ({
+      ...current,
+      branchId: targetBranch,
+    }))
+  }, [selectedBranchId, branches])
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }))
@@ -73,10 +79,6 @@ export function IntakeForm({ onSubmitted }: { onSubmitted: (id: string) => void 
 
   function handleNipChange(newNip: string) {
     update("nip", newNip)
-    const staffMember = lookupStaff(newNip)
-    if (staffMember && !form.branchId) {
-      update("branchId", staffMember.branchId)
-    }
   }
 
   function submit() {
@@ -92,7 +94,7 @@ export function IntakeForm({ onSubmitted }: { onSubmitted: (id: string) => void 
     setErrors({})
     setForm({
       ...empty,
-      branchId: selectedBranchId && selectedBranchId !== "ALL" ? selectedBranchId : "",
+      branchId: selectedBranchId && selectedBranchId !== "ALL" ? selectedBranchId : branches[0]?.id ?? "14143",
     })
     onSubmitted(result.submission.id)
   }

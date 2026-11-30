@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { CheckCircle2Icon, Loader2Icon, SearchIcon, ShieldCheckIcon, XCircleIcon } from "lucide-react"
+import { CheckCircle2Icon, Loader2Icon, LockIcon, SearchIcon, ShieldCheckIcon, XCircleIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -301,55 +301,71 @@ export default function SubmitPage() {
                 <Label htmlFor="branchId" className="text-sm font-semibold text-foreground">
                   Kode & Nama Cabang Tujuan <span className="text-rose-500">*</span>
                 </Label>
-                <Select value={branchId} onValueChange={setBranchId}>
-                  <SelectTrigger id="branchId" className="h-11 rounded-xl border-input bg-background px-3.5 text-sm shadow-xs w-full">
-                    <SelectValue placeholder="Pilih Cabang Tujuan (Area 141)..." />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[300px]">
-                    <SelectGroup>
-                      <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                        Total B1 (Kelas B.1 - 4 Cabang)
-                      </SelectLabel>
-                      {branches.filter((b) => b.class === "B.1").map((b) => (
-                        <SelectItem key={b.id} value={b.id}>
-                          {b.code} - {b.name} ({b.class})
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                    <SelectGroup>
-                      <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                        Total B2 (Kelas B.2 - 5 Cabang)
-                      </SelectLabel>
-                      {branches.filter((b) => b.class === "B.2").map((b) => (
-                        <SelectItem key={b.id} value={b.id}>
-                          {b.code} - {b.name} ({b.class})
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                    <SelectGroup>
-                      <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                        Total B3 (Kelas B.3 - 10 Cabang)
-                      </SelectLabel>
-                      {branches.filter((b) => b.class === "B.3").map((b) => (
-                        <SelectItem key={b.id} value={b.id}>
-                          {b.code} - {b.name} ({b.class})
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                    <SelectGroup>
-                      <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                        Total B4 (Kelas B.4 - 12 Cabang)
-                      </SelectLabel>
-                      {branches.filter((b) => b.class === "B.4").map((b) => (
-                        <SelectItem key={b.id} value={b.id}>
-                          {b.code} - {b.name} ({b.class})
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                {branchId && branches.find((b) => b.id === branchId) ? (
+                  <div className="flex h-11 items-center justify-between rounded-xl border border-input bg-muted/60 px-3.5 text-sm shadow-xs">
+                    <div className="flex items-center gap-2 truncate">
+                      <LockIcon className="size-4 text-emerald-600 shrink-0" />
+                      <span className="font-semibold text-foreground truncate">
+                        {branches.find((b) => b.id === branchId)?.code} - {branches.find((b) => b.id === branchId)?.name} ({branches.find((b) => b.id === branchId)?.class})
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 shrink-0">
+                      🔒 Terkunci
+                    </span>
+                  </div>
+                ) : (
+                  <Select value={branchId} onValueChange={setBranchId}>
+                    <SelectTrigger id="branchId" className="h-11 rounded-xl border-input bg-background px-3.5 text-sm shadow-xs w-full">
+                      <SelectValue placeholder="Pilih Cabang Tujuan (Area 141)..." />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-[300px]">
+                      <SelectGroup>
+                        <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                          Total B1 (Kelas B.1 - 4 Cabang)
+                        </SelectLabel>
+                        {branches.filter((b) => b.class === "B.1").map((b) => (
+                          <SelectItem key={b.id} value={b.id}>
+                            {b.code} - {b.name} ({b.class})
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                      <SelectGroup>
+                        <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                          Total B2 (Kelas B.2 - 5 Cabang)
+                        </SelectLabel>
+                        {branches.filter((b) => b.class === "B.2").map((b) => (
+                          <SelectItem key={b.id} value={b.id}>
+                            {b.code} - {b.name} ({b.class})
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                      <SelectGroup>
+                        <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                          Total B3 (Kelas B.3 - 10 Cabang)
+                        </SelectLabel>
+                        {branches.filter((b) => b.class === "B.3").map((b) => (
+                          <SelectItem key={b.id} value={b.id}>
+                            {b.code} - {b.name} ({b.class})
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                      <SelectGroup>
+                        <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                          Total B4 (Kelas B.4 - 12 Cabang)
+                        </SelectLabel>
+                        {branches.filter((b) => b.class === "B.4").map((b) => (
+                          <SelectItem key={b.id} value={b.id}>
+                            {b.code} - {b.name} ({b.class})
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                )}
                 <p className="text-xs text-muted-foreground">
-                  Data perolehan akan langsung diarahkan ke antrean pipeline cabang yang dipilih.
+                  {branchId
+                    ? "Cabang telah terisi dan terkunci otomatis, tidak dapat diganti."
+                    : "Pilih cabang tujuan sekali; cabang akan terkunci otomatis."}
                 </p>
                 {errors.branchId ? <p className="text-xs font-medium text-rose-600">{errors.branchId}</p> : null}
               </div>
