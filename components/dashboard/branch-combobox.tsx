@@ -63,14 +63,8 @@ export function BranchCombobox() {
   }
 
   return (
-    <div className="flex items-center justify-between gap-1.5 group-data-[collapsible=icon]:hidden">
-      {/* Label "Cabang Aktif" sejajar dengan dropdown */}
-      <div className="flex items-center gap-1 shrink-0 text-[11px] font-semibold text-sidebar-foreground/80">
-        <Building2Icon className="size-3 text-primary shrink-0" />
-        <span className="whitespace-nowrap">Cabang Aktif</span>
-      </div>
-
-      {/* Dropdown Combobox Trigger */}
+    <div className="w-full group-data-[collapsible=icon]:hidden">
+      {/* Dropdown Combobox Trigger - Full width matching search modules */}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
@@ -81,24 +75,27 @@ export function BranchCombobox() {
                 ? `${currentBranch.code} - ${currentBranch.name} (${currentBranch.class})`
                 : "Semua Cabang (Area 141)"
             }
-            className="flex h-7.5 flex-1 min-w-0 items-center justify-between gap-1.5 rounded-lg border border-sidebar-border bg-sidebar-accent px-2 text-xs font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent/80 focus:outline-none focus:ring-1 focus:ring-sidebar-ring"
+            className="flex h-8 w-full items-center justify-between gap-2 rounded-md border border-sidebar-border bg-sidebar-accent px-2.5 text-xs text-sidebar-foreground transition-colors hover:bg-sidebar-accent/80 focus:outline-none focus:ring-1 focus:ring-sidebar-ring"
           >
-            <span className="truncate text-[11px] font-semibold text-left">
-              {currentBranch
-                ? `${currentBranch.code} - ${currentBranch.name}`
-                : "Semua Cabang"}
-            </span>
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-2 truncate min-w-0">
+              <Building2Icon className="size-3.5 text-sidebar-foreground/60 shrink-0" />
+              <span className="truncate text-xs font-medium text-left">
+                {currentBranch
+                  ? `${currentBranch.code} - ${currentBranch.name}`
+                  : "Semua Cabang (Area 141)"}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
               {currentBranch ? (
-                <span className="rounded border border-sidebar-border/70 bg-sidebar-border/40 px-1 py-0 text-[9px] font-bold text-sidebar-foreground/90">
+                <span className="rounded border border-sidebar-border/70 bg-sidebar-border/40 px-1.5 py-0.5 text-[10px] font-semibold text-sidebar-foreground/90">
                   {currentBranch.class}
                 </span>
               ) : (
-                <span className="rounded border border-sidebar-border/70 bg-sidebar-border/40 px-1 py-0 text-[9px] font-bold text-sidebar-foreground/90">
-                  Area
+                <span className="rounded border border-sidebar-border/70 bg-sidebar-border/40 px-1.5 py-0.5 text-[10px] font-semibold text-sidebar-foreground/90">
+                  Area 141
                 </span>
               )}
-              <ChevronDownIcon className="size-3 text-muted-foreground opacity-70 shrink-0" />
+              <ChevronDownIcon className="size-3.5 text-sidebar-foreground/60 shrink-0" />
             </div>
           </button>
         </PopoverTrigger>
