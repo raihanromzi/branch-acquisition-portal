@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { CheckCircle2Icon, Loader2Icon, LockIcon, SearchIcon, ShieldCheckIcon, XCircleIcon } from "lucide-react"
+import { CheckCircle2Icon, Loader2Icon, LockIcon, ShieldCheckIcon } from "lucide-react"
 
 import { BankMandiriLogo } from "@/components/brand/bank-mandiri-logo"
 import { Button } from "@/components/ui/button"
@@ -59,7 +59,7 @@ function SubmitFormInner() {
 
   const [nip, setNip] = useState("")
   const [customerName, setCustomerName] = useState("")
-  const [cif, setCif] = useState("")
+  const [accountNumber, setAccountNumber] = useState("")
   const [acquisitionType, setAcquisitionType] = useState<AcquisitionType>("PAYROLL")
   const [productCode, setProductCode] = useState("PAY-CORP-001")
   const [visitDate, setVisitDate] = useState("")
@@ -73,47 +73,9 @@ function SubmitFormInner() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submittedId, setSubmittedId] = useState<string | null>(null)
 
-  const [cifLoading, setCifLoading] = useState(false)
-  const [cifStatus, setCifStatus] = useState<{
-    state: "found" | "not_found" | "error"
-    name?: string
-    result?: string
-    message?: string
-  } | null>(null)
-
-  async function handleCifLookup() {
-    const raw = cif.trim()
-    if (!raw) return
-    setCifLoading(true)
-    setCifStatus(null)
-
-    // Simulated lookup to remote Core Banking / NBDS server
-    await new Promise((resolve) => setTimeout(resolve, 1100))
-
-    setCifLoading(false)
-    const lastDigit = raw.slice(-1)
-    if ("02468".includes(lastDigit)) {
-      setCifStatus({
-        state: "found",
-        name: "Nasabah Valid",
-        result: "New CIF (GMM Eligible)",
-      })
-    } else if ("13579".includes(lastDigit)) {
-      setCifStatus({
-        state: "found",
-        name: "Nasabah Eksisting",
-        result: "Existing CIF (Needs Confirmation)",
-      })
-    } else {
-      setCifStatus({
-        state: "not_found",
-      })
-    }
-  }
-
   const verifiedStaff = useMemo(() => {
     const cleaned = nip.replace(/\D/g, "")
-    if (cleaned.length !== 18) return null
+    if (cleaned.length !== 10) return null
     return staff.find((s) => s.nip === cleaned) ?? null
   }, [nip])
 
@@ -144,8 +106,8 @@ function SubmitFormInner() {
     setErrors({})
 
     const cleanedNip = nip.replace(/\D/g, "")
-    if (cleanedNip.length !== 18) {
-      setErrors({ nip: "NIP harus tepat 18 digit angka." })
+    if (cleanedNip.length !== 10) {
+      setErrors({ nip: "NIP harus tepat 10 digit angka." })
       return
     }
 
@@ -159,11 +121,24 @@ function SubmitFormInner() {
       return
     }
 
+    const cleanedAccount = accountNumber.replace(/\D/g, "")
+    if (!cleanedAccount) {
+      setErrors({ accountNumber: "Nomor rekening nasabah wajib diisi." })
+      return
+    }
+    if (cleanedAccount.length !== 13) {
+      setErrors({
+        accountNumber: `Nomor rekening harus tepat 13 digit angka (saat ini ${cleanedAccount.length} digit).`,
+      })
+      return
+    }
+
     const payload: Record<string, unknown> = {
       nip: cleanedNip,
       branchId: resolvedBranch.id,
       customerName: customerName.trim(),
-      cif: cif.trim() || undefined,
+      accountNumber: cleanedAccount,
+      cif: cleanedAccount,
       acquisitionType,
       productCode,
       visitDate: visitDate || new Date().toISOString().slice(0, 10),
@@ -231,7 +206,7 @@ function SubmitFormInner() {
   function handleReset() {
     setSubmittedId(null)
     setCustomerName("")
-    setCif("")
+    setAccountNumber("")
     setAmountRaw("")
     setEstimatedEmployees("")
     setEstimatedAumRaw("")
@@ -305,14 +280,14 @@ function SubmitFormInner() {
               {/* NIP Field */}
               <div className="flex flex-col gap-2">
                 <Label htmlFor="nip" className="text-sm font-semibold text-foreground">
-                  NIP Sales Officer (18 Digit)
+                  NIP Sales Officer (10 Digit)
                 </Label>
                 <Input
                   id="nip"
                   inputMode="numeric"
-                  placeholder="Contoh: 198503152010121001"
+                  placeholder="Contoh: 1985031001"
                   value={nip}
-                  onChange={(e) => setNip(e.target.value.replace(/\D/g, "").slice(0, 18))}
+                  onChange={(e) => setNip(e.target.value.replace(/\D/g, "").slice(0, 10))}
                   className="h-11 rounded-xl border-input bg-background px-3.5 text-sm tabular-nums shadow-xs"
                 />
                 {verifiedStaff ? (
@@ -321,7 +296,7 @@ function SubmitFormInner() {
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Masukkan NIP pegawai aktif Anda untuk verifikasi identitas cabang.
+                    Masukkan NIP pegawai aktif Anda (10 digit) untuk verifikasi identitas cabang.
                   </p>
                 )}
                 {errors.nip ? <p className="text-xs font-medium text-rose-600">{errors.nip}</p> : null}
@@ -369,65 +344,55 @@ function SubmitFormInner() {
                 ) : null}
               </div>
 
-              {/* CIF (Optional) */}
+              {/* Nomor Rekening (13 Digit) */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="cif" className="text-sm font-semibold text-foreground">
-                    CIF Nasabah (Opsional / Verifikasi NBDS)
+                  <Label htmlFor="accountNumber" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                    <span>Nomor Rekening Nasabah (13 Digit)</span>
+                    <span className="text-rose-500">*</span>
                   </Label>
-                  <span className="text-xs text-muted-foreground">GMM Validasi</span>
-                </div>
-                <div className="flex gap-2">
-                  <Input
-                    id="cif"
-                    inputMode="numeric"
-                    placeholder="Contoh: 1002003001"
-                    value={cif}
-                    onChange={(e) => {
-                      setCif(e.target.value.replace(/\D/g, ""))
-                      setCifStatus(null)
-                    }}
-                    className="h-11 flex-1 rounded-xl border-input bg-background px-3.5 text-sm tabular-nums shadow-xs"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleCifLookup}
-                    disabled={!cif.trim() || cifLoading}
-                    className="h-11 rounded-xl px-4 text-xs font-medium"
-                  >
-                    {cifLoading ? (
-                      <Loader2Icon className="size-4 animate-spin" />
-                    ) : (
-                      <>
-                        <SearchIcon className="size-3.5" data-icon="inline-start" />
-                        Cek NBDS
-                      </>
-                    )}
-                  </Button>
-                </div>
-                {cifStatus ? (
-                  <div
-                    className={`mt-1 flex items-center gap-2 rounded-xl border p-3 text-xs ${
-                      cifStatus.state === "found"
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
-                        : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+                  <span
+                    className={`text-xs tabular-nums font-medium ${
+                      accountNumber.length === 13
+                        ? "text-emerald-600 font-semibold"
+                        : "text-muted-foreground"
                     }`}
                   >
-                    {cifStatus.state === "found" ? (
-                      <ShieldCheckIcon className="size-4 shrink-0 text-emerald-600" />
-                    ) : (
-                      <XCircleIcon className="size-4 shrink-0 text-amber-600" />
-                    )}
-                    <div>
-                      <p className="font-semibold">{cifStatus.result || "CIF Tidak Terdaftar di NBDS"}</p>
-                      <p className="text-[11px] opacity-80">
-                        {cifStatus.name
-                          ? `Teridentifikasi: ${cifStatus.name}`
-                          : "Dianggap sebagai prospek baru / verifikasi manual cabang."}
-                      </p>
-                    </div>
-                  </div>
+                    {accountNumber.length}/13 digit
+                  </span>
+                </div>
+                <Input
+                  id="accountNumber"
+                  inputMode="numeric"
+                  placeholder="Contoh: 1410012345678"
+                  value={accountNumber}
+                  onChange={(e) => {
+                    const cleaned = e.target.value.replace(/\D/g, "").slice(0, 13)
+                    setAccountNumber(cleaned)
+                    if (cleaned.length === 13 && errors.accountNumber) {
+                      setErrors((prev) => {
+                        const copy = { ...prev }
+                        delete copy.accountNumber
+                        return copy
+                      })
+                    }
+                  }}
+                  className={`h-11 rounded-xl border-input bg-background px-3.5 text-sm tabular-nums shadow-xs ${
+                    accountNumber.length > 0 && accountNumber.length !== 13
+                      ? "border-rose-300 dark:border-rose-900 focus-visible:ring-rose-500"
+                      : ""
+                  }`}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Nomor rekening Bank Mandiri nasabah (wajib tepat 13 digit angka).
+                </p>
+                {accountNumber.length > 0 && accountNumber.length < 13 ? (
+                  <p className="text-xs font-medium text-rose-600">
+                    Nomor rekening masih kurang {13 - accountNumber.length} digit (harus 13 digit).
+                  </p>
+                ) : null}
+                {errors.accountNumber ? (
+                  <p className="text-xs font-medium text-rose-600">{errors.accountNumber}</p>
                 ) : null}
               </div>
 

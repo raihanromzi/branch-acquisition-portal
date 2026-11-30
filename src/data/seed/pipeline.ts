@@ -17,11 +17,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "PT Pahlawan Logistik Nusantara",
     category: "PAYROLL",
     stage: "PITCHING",
-    picNip: "199002202015031002", // Siti Rahmawati
+    picNip: "1990021002", // Siti Rahmawati
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-01", 2),
-    visitHistory: [{ date: "2026-11-25", note: "Presentasi paket Payroll Benefit ke HRD.", picNip: "199002202015031002" }],
+    visitHistory: [{ date: "2026-11-25", note: "Presentasi paket Payroll Benefit ke HRD.", picNip: "1990021002" }],
   },
   {
     id: "PIP-14143-02",
@@ -29,11 +29,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Koperasi Pegawai Pelabuhan Tanjung Perak",
     category: "BUSINESS",
     stage: "DOCUMENTS",
-    picNip: "198503152010121001", // Andi Pratama
+    picNip: "1985031001", // Andi Pratama
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-02", 1),
-    visitHistory: [{ date: "2026-11-26", note: "Pengambilan berkas AD/ART dan SIUP.", picNip: "198503152010121001" }],
+    visitHistory: [{ date: "2026-11-26", note: "Pengambilan berkas AD/ART dan SIUP.", picNip: "1985031001" }],
   },
   {
     id: "PIP-14143-03",
@@ -41,13 +41,13 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "RS Mitra Pahlawan Surabaya",
     category: "PAYROLL",
     stage: "MOU",
-    picNip: "199002202015031002", // Siti Rahmawati
+    picNip: "1990021002", // Siti Rahmawati
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-03", 3),
     visitHistory: [
-      { date: "2026-11-20", note: "Presentasi direksi.", picNip: "199002202015031002" },
-      { date: "2026-11-27", note: "Draft PKS disetujui legal RS.", picNip: "199002202015031002" },
+      { date: "2026-11-20", note: "Presentasi direksi.", picNip: "1990021002" },
+      { date: "2026-11-27", note: "Draft PKS disetujui legal RS.", picNip: "1990021002" },
     ],
   },
   {
@@ -56,11 +56,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Bpk. Suryo Pratomo (Direktur PT Pelayaran)",
     category: "PRIORITY",
     stage: "ACQUISITION",
-    picNip: "198811112012122003", // Budi Santoso
+    picNip: "1988112003", // Budi Santoso
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-04", 4),
-    visitHistory: [{ date: "2026-11-28", note: "Penandatanganan pembukaan Mandiri Prioritas AUM Rp 2.5 M.", picNip: "198811112012122003" }],
+    visitHistory: [{ date: "2026-11-28", note: "Penandatanganan pembukaan Mandiri Prioritas AUM Rp 2.5 M.", picNip: "1988112003" }],
   },
   {
     id: "PIP-14143-05",
@@ -68,7 +68,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Resto Pahlawan Seafood & Grill",
     category: "MERCHANT",
     stage: "PROSPECTING",
-    picNip: "199207072018041004", // Dewi Lestari
+    picNip: "1992071004", // Dewi Lestari
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-05", 1),
@@ -80,11 +80,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "PT Bintang Timur Ekspedisi",
     category: "BUSINESS",
     stage: "PITCHING",
-    picNip: "198503152010121001",
+    picNip: "1985031001",
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-06", 2),
-    visitHistory: [{ date: "2026-11-24", note: "Diskusi Giro Valas dan fasilitas Kopra.", picNip: "198503152010121001" }],
+    visitHistory: [{ date: "2026-11-24", note: "Diskusi Giro Valas dan fasilitas Kopra.", picNip: "1985031001" }],
   },
   {
     id: "PIP-14143-07",
@@ -92,11 +92,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Ibu Maya Indrawati (Notaris & PPAT)",
     category: "PRIORITY",
     stage: "DOCUMENTS",
-    picNip: "198811112012122003",
+    picNip: "1988112003",
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-07", 2),
-    visitHistory: [{ date: "2026-11-26", note: "Follow-up instrumen SBN dan Deposito Spesial.", picNip: "198811112012122003" }],
+    visitHistory: [{ date: "2026-11-26", note: "Follow-up instrumen SBN dan Deposito Spesial.", picNip: "1988112003" }],
   },
   {
     id: "PIP-14143-08",
@@ -104,11 +104,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Klinik Estetika Pahlawan Beauty",
     category: "MERCHANT",
     stage: "MOU",
-    picNip: "199207072018041004",
+    picNip: "1992071004",
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-08", 3),
-    visitHistory: [{ date: "2026-11-27", note: "Pengajuan 2 unit EDC Android + QRIS Statis.", picNip: "199207072018041004" }],
+    visitHistory: [{ date: "2026-11-27", note: "Pengajuan 2 unit EDC Android + QRIS Statis.", picNip: "1992071004" }],
   },
   {
     id: "PIP-14143-09",
@@ -116,7 +116,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Sekolah Tinggi Maritim Surabaya",
     category: "PAYROLL",
     stage: "PROSPECTING",
-    picNip: "199002202015031002",
+    picNip: "1990021002",
     scheduledDate: "2026-12-01",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-09", 1),
@@ -128,11 +128,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Toko Elektronik Cahaya Abadi",
     category: "BUSINESS",
     stage: "ACQUISITION",
-    picNip: "198503152010121001",
+    picNip: "1985031001",
     scheduledDate: "2026-12-01",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-10", 4),
-    visitHistory: [{ date: "2026-11-25", note: "Rekening Giro Bisnis aktif, setoran Rp 350 Juta.", picNip: "198503152010121001" }],
+    visitHistory: [{ date: "2026-11-25", note: "Rekening Giro Bisnis aktif, setoran Rp 350 Juta.", picNip: "1985031001" }],
   },
   {
     id: "PIP-14143-11",
@@ -140,7 +140,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "dr. Hendro Prasetyo Sp.B",
     category: "PRIORITY",
     stage: "PITCHING",
-    picNip: "198811112012122003",
+    picNip: "1988112003",
     scheduledDate: "2026-12-02",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-11", 2),
@@ -152,11 +152,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Bengkel Sentral Motor Pahlawan",
     category: "MERCHANT",
     stage: "ACQUISITION",
-    picNip: "199207072018041004",
+    picNip: "1992071004",
     scheduledDate: "2026-11-29",
     visitStatus: "DONE",
     checklist: checklist("PIP-14143-12", 4),
-    visitHistory: [{ date: "2026-11-29", note: "Mesin EDC terpasang dan training kasir selesai.", picNip: "199207072018041004" }],
+    visitHistory: [{ date: "2026-11-29", note: "Mesin EDC terpasang dan training kasir selesai.", picNip: "1992071004" }],
   },
   {
     id: "PIP-14143-13",
@@ -164,7 +164,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "PT Pahlawan Graha Konstruksi",
     category: "PAYROLL",
     stage: "DOCUMENTS",
-    picNip: "199002202015031002",
+    picNip: "1990021002",
     scheduledDate: "2026-12-02",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-13", 2),
@@ -176,7 +176,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Distributor Bahan Kimia Kimiafarma Surabaya",
     category: "BUSINESS",
     stage: "PITCHING",
-    picNip: "198503152010121001",
+    picNip: "1985031001",
     scheduledDate: "2026-12-03",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-14", 1),
@@ -188,7 +188,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Apotek Sehat Pahlawan",
     category: "MERCHANT",
     stage: "PROSPECTING",
-    picNip: "199207072018041004",
+    picNip: "1992071004",
     scheduledDate: "2026-12-03",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14143-15", 1),
@@ -204,11 +204,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Dinas Pendidikan Kota Surabaya",
     category: "PAYROLL",
     stage: "MOU",
-    picNip: "199006112014031010", // Lina Hartati
+    picNip: "1990061010", // Lina Hartati
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14100-01", 3),
-    visitHistory: [{ date: "2026-11-26", note: "Sinkronisasi data payroll tenaga honorer.", picNip: "199006112014031010" }],
+    visitHistory: [{ date: "2026-11-26", note: "Sinkronisasi data payroll tenaga honorer.", picNip: "1990061010" }],
   },
   {
     id: "PIP-14100-02",
@@ -216,7 +216,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "PT Genteng Mas Properti",
     category: "BUSINESS",
     stage: "DOCUMENTS",
-    picNip: "198401202009121009", // Agus Setiawan
+    picNip: "1984011009", // Agus Setiawan
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14100-02", 2),
@@ -228,11 +228,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Bpk. Wijaya Kusuma (Pengusaha Baja)",
     category: "PRIORITY",
     stage: "ACQUISITION",
-    picNip: "198809302012122011", // Fajar Nugroho
+    picNip: "1988092011", // Fajar Nugroho
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14100-03", 4),
-    visitHistory: [{ date: "2026-11-27", note: "Placement Deposito Valas USD 100K.", picNip: "198809302012122011" }],
+    visitHistory: [{ date: "2026-11-27", note: "Placement Deposito Valas USD 100K.", picNip: "1988092011" }],
   },
   {
     id: "PIP-14100-04",
@@ -240,7 +240,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Hotel Santika Pandegiling",
     category: "MERCHANT",
     stage: "PITCHING",
-    picNip: "199211052017041012", // Nadia Permata
+    picNip: "1992111012", // Nadia Permata
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14100-04", 2),
@@ -252,7 +252,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Yayasan RS Darmo Surabaya",
     category: "PAYROLL",
     stage: "PITCHING",
-    picNip: "199006112014031010",
+    picNip: "1990061010",
     scheduledDate: "2026-12-01",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14100-05", 2),
@@ -264,7 +264,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Toko Buku Genteng Kali",
     category: "MERCHANT",
     stage: "DOCUMENTS",
-    picNip: "199211052017041012",
+    picNip: "1992111012",
     scheduledDate: "2026-12-01",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14100-06", 2),
@@ -276,7 +276,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "PT Percetakan Grafika Utama",
     category: "BUSINESS",
     stage: "PROSPECTING",
-    picNip: "198401202009121009",
+    picNip: "1984011009",
     scheduledDate: "2026-12-02",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14100-07", 1),
@@ -288,7 +288,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Ibu Sri Rejeki (Owner Resto Tempo Doeloe)",
     category: "PRIORITY",
     stage: "MOU",
-    picNip: "198809302012122011",
+    picNip: "1988092011",
     scheduledDate: "2026-12-02",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14100-08", 3),
@@ -304,11 +304,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "PT Darmo Permai Realty",
     category: "BUSINESS",
     stage: "MOU",
-    picNip: "198706252011011005", // Rizky Maulana
+    picNip: "1987061005", // Rizky Maulana
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14107-01", 3),
-    visitHistory: [{ date: "2026-11-27", note: "Finalisasi PKS Escrow Account Perumahan.", picNip: "198706252011011005" }],
+    visitHistory: [{ date: "2026-11-27", note: "Finalisasi PKS Escrow Account Perumahan.", picNip: "1987061005" }],
   },
   {
     id: "PIP-14107-02",
@@ -316,7 +316,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Sekolah Ciputra Surabaya",
     category: "PAYROLL",
     stage: "DOCUMENTS",
-    picNip: "199104182016022006", // Maya Kusuma
+    picNip: "1991042006", // Maya Kusuma
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14107-02", 2),
@@ -328,11 +328,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Bpk. Vincent Hartono (Managing Partner)",
     category: "PRIORITY",
     stage: "ACQUISITION",
-    picNip: "198912092013031007", // Hendra Wijaya
+    picNip: "1989121007", // Hendra Wijaya
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14107-03", 4),
-    visitHistory: [{ date: "2026-11-28", note: "Onboarding Mandiri Private Wealth.", picNip: "198912092013031007" }],
+    visitHistory: [{ date: "2026-11-28", note: "Onboarding Mandiri Private Wealth.", picNip: "1989121007" }],
   },
   {
     id: "PIP-14107-04",
@@ -340,7 +340,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Darmo Golf Clubhouse & Resto",
     category: "MERCHANT",
     stage: "PITCHING",
-    picNip: "199308152019041008", // Putri Anggraini
+    picNip: "1993081008", // Putri Anggraini
     scheduledDate: "2026-12-01",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14107-04", 2),
@@ -352,7 +352,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Klinik Utama Darmo Barat",
     category: "MERCHANT",
     stage: "PROSPECTING",
-    picNip: "199308152019041008",
+    picNip: "1993081008",
     scheduledDate: "2026-12-02",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14107-05", 1),
@@ -364,7 +364,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "PT Surya Darmo Farma",
     category: "PAYROLL",
     stage: "PITCHING",
-    picNip: "199104182016022006",
+    picNip: "1991042006",
     scheduledDate: "2026-12-03",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14107-06", 2),
@@ -380,11 +380,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "PT Aneka Kerupuk Sidoarjo",
     category: "BUSINESS",
     stage: "PITCHING",
-    picNip: "198605182010011013", // Doni Saputra
+    picNip: "1986051013", // Doni Saputra
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14108-01", 2),
-    visitHistory: [{ date: "2026-11-26", note: "Pemberian proposal Giro Bisnis dan Pinjaman KMK.", picNip: "198605182010011013" }],
+    visitHistory: [{ date: "2026-11-26", note: "Pemberian proposal Giro Bisnis dan Pinjaman KMK.", picNip: "1986051013" }],
   },
   {
     id: "PIP-14108-02",
@@ -392,11 +392,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Pabrik Sepatu PT Delta Makmur",
     category: "PAYROLL",
     stage: "MOU",
-    picNip: "199109222015032014", // Rina Marlina
+    picNip: "1991092014", // Rina Marlina
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14108-02", 3),
-    visitHistory: [{ date: "2026-11-27", note: "Finalisasi batch 650 rekening payroll karyawan.", picNip: "199109222015032014" }],
+    visitHistory: [{ date: "2026-11-27", note: "Finalisasi batch 650 rekening payroll karyawan.", picNip: "1991092014" }],
   },
   {
     id: "PIP-14108-03",
@@ -404,7 +404,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Sentra Batik Jetis Sidoarjo",
     category: "MERCHANT",
     stage: "DOCUMENTS",
-    picNip: "198712142013041015", // Yoga Prasetyo
+    picNip: "1987121015", // Yoga Prasetyo
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14108-03", 2),
@@ -416,7 +416,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "H. Abdullah Munir (Eksportir Bandeng)",
     category: "PRIORITY",
     stage: "PROSPECTING",
-    picNip: "198605182010011013",
+    picNip: "1986051013",
     scheduledDate: "2026-12-01",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14108-04", 1),
@@ -428,7 +428,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Rumah Sakit Delta Surya",
     category: "PAYROLL",
     stage: "PROSPECTING",
-    picNip: "199109222015032014",
+    picNip: "1991092014",
     scheduledDate: "2026-12-02",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14108-05", 1),
@@ -440,11 +440,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Pusat Oleh-Oleh Delta Sari",
     category: "MERCHANT",
     stage: "ACQUISITION",
-    picNip: "198712142013041015",
+    picNip: "1987121015",
     scheduledDate: "2026-11-28",
     visitStatus: "DONE",
     checklist: checklist("PIP-14108-06", 4),
-    visitHistory: [{ date: "2026-11-28", note: "EDC QRIS selesai diinstalasi di 4 kasir.", picNip: "198712142013041015" }],
+    visitHistory: [{ date: "2026-11-28", note: "EDC QRIS selesai diinstalasi di 4 kasir.", picNip: "1987121015" }],
   },
   {
     id: "PIP-14108-07",
@@ -452,7 +452,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "CV Maju Jaya Logam Sidoarjo",
     category: "BUSINESS",
     stage: "DOCUMENTS",
-    picNip: "198605182010011013",
+    picNip: "1986051013",
     scheduledDate: "2026-12-02",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14108-07", 2),
@@ -468,7 +468,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "PT Sungkono Graha Tower",
     category: "BUSINESS",
     stage: "PITCHING",
-    picNip: "199003082016021016", // Citra Dewanti
+    picNip: "1990031016", // Citra Dewanti
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14101-01", 2),
@@ -480,11 +480,11 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Bpk. Alexander Chandra (CEO Holding)",
     category: "PRIORITY",
     stage: "ACQUISITION",
-    picNip: "198908172014031017", // I Made Wirawan
+    picNip: "1989081017", // I Made Wirawan
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14101-02", 4),
-    visitHistory: [{ date: "2026-11-27", note: "Pembukaan Mandiri Prioritas tier Co-Brand.", picNip: "198908172014031017" }],
+    visitHistory: [{ date: "2026-11-27", note: "Pembukaan Mandiri Prioritas tier Co-Brand.", picNip: "1989081017" }],
   },
   {
     id: "PIP-14101-03",
@@ -492,7 +492,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Ciputra World Mall Retailer Association",
     category: "MERCHANT",
     stage: "DOCUMENTS",
-    picNip: "199205252018041018", // Ni Luh Ayu
+    picNip: "1992051018", // Ni Luh Ayu
     scheduledDate: "2026-11-30",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14101-03", 2),
@@ -504,7 +504,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "PT Hotel Sungkono Indah",
     category: "PAYROLL",
     stage: "PROSPECTING",
-    picNip: "199003082016021016",
+    picNip: "1990031016",
     scheduledDate: "2026-12-01",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14101-04", 1),
@@ -516,7 +516,7 @@ export const pipeline: BranchPipelineEntry[] = [
     customerName: "Auto2000 Sungkono (Showroom)",
     category: "MERCHANT",
     stage: "MOU",
-    picNip: "199205252018041018",
+    picNip: "1992051018",
     scheduledDate: "2026-12-02",
     visitStatus: "SCHEDULED",
     checklist: checklist("PIP-14101-05", 3),

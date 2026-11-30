@@ -63,6 +63,7 @@ export interface AcquisitionSubmission {
   branchId: string
   acquisitionType: AcquisitionType
   customerName: string
+  accountNumber?: string
   cif?: string
   productCode: string
   productName: string

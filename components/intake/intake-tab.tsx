@@ -106,7 +106,7 @@ export function IntakeTab() {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-border/50">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <ShieldCheckIcon className="size-4 text-emerald-600 shrink-0" />
-              <span>Validasi NIP 18 digit aktif & validasi format CIF/Nominal otomatis saat sales mengisi form.</span>
+              <span>Validasi NIP 10 digit aktif & validasi Nomor Rekening 13 digit otomatis saat sales mengisi form.</span>
             </div>
             <Button
               type="button"

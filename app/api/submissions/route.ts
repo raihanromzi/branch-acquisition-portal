@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 
     if (!isValidNipFormat(nip)) {
       return NextResponse.json(
-        { ok: false, error: "NIP_NOT_FOUND", fieldErrors: { nip: "NIP must be exactly 18 digits" } },
+        { ok: false, error: "NIP_NOT_FOUND", fieldErrors: { nip: "NIP must be exactly 10 digits" } },
         { status: 400 },
       )
     }

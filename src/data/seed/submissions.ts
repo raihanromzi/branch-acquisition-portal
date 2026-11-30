@@ -4,7 +4,7 @@ export const submissions: AcquisitionSubmission[] = [
   {
     id: "SUB-001",
     submittedAt: "2026-11-28T02:10:00.000Z",
-    nip: "198503152010121001",
+    nip: "1985031001",
     staffName: "Andi Pratama",
     branchId: "14143",
     acquisitionType: "INDIVIDUAL",
@@ -21,7 +21,7 @@ export const submissions: AcquisitionSubmission[] = [
   {
     id: "SUB-002",
     submittedAt: "2026-11-29T03:20:00.000Z",
-    nip: "199002202015031002",
+    nip: "1990021002",
     staffName: "Siti Rahmawati",
     branchId: "14143",
     acquisitionType: "PAYROLL",
@@ -38,7 +38,7 @@ export const submissions: AcquisitionSubmission[] = [
   {
     id: "SUB-003",
     submittedAt: "2026-11-25T04:00:00.000Z",
-    nip: "198811112012122003",
+    nip: "1988112003",
     staffName: "Budi Santoso",
     branchId: "14143",
     acquisitionType: "PRIORITY",
@@ -55,7 +55,7 @@ export const submissions: AcquisitionSubmission[] = [
   {
     id: "SUB-004",
     submittedAt: "2026-11-27T06:45:00.000Z",
-    nip: "198401202009121009",
+    nip: "1984011009",
     staffName: "Agus Setiawan",
     branchId: "14100",
     acquisitionType: "BUSINESS",
@@ -72,7 +72,7 @@ export const submissions: AcquisitionSubmission[] = [
   {
     id: "SUB-005",
     submittedAt: "2026-11-28T08:15:00.000Z",
-    nip: "199211052017041012",
+    nip: "1992111012",
     staffName: "Nadia Permata",
     branchId: "14100",
     acquisitionType: "MERCHANT_OTBR",
@@ -89,7 +89,7 @@ export const submissions: AcquisitionSubmission[] = [
   {
     id: "SUB-006",
     submittedAt: "2026-11-26T01:30:00.000Z",
-    nip: "198706252011011005",
+    nip: "1987061005",
     staffName: "Rizky Maulana",
     branchId: "14107",
     acquisitionType: "INDIVIDUAL",
@@ -106,7 +106,7 @@ export const submissions: AcquisitionSubmission[] = [
   {
     id: "SUB-007",
     submittedAt: "2026-11-29T09:00:00.000Z",
-    nip: "198605182010011013",
+    nip: "1986051013",
     staffName: "Doni Saputra",
     branchId: "14108",
     acquisitionType: "BUSINESS",
@@ -122,7 +122,7 @@ export const submissions: AcquisitionSubmission[] = [
   {
     id: "SUB-008",
     submittedAt: "2026-11-24T05:00:00.000Z",
-    nip: "199207072018041004",
+    nip: "1992071004",
     staffName: "Dewi Lestari",
     branchId: "14143",
     acquisitionType: "MERCHANT_OTBR",
