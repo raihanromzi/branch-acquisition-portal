@@ -58,6 +58,15 @@ export function IntakeForm({ onSubmitted }: { onSubmitted: (id: string) => void 
     clearIntakeDraft()
   }, [intakeDraft])
 
+  useEffect(() => {
+    if (selectedBranchId && selectedBranchId !== "ALL") {
+      setForm((current) => ({
+        ...current,
+        branchId: selectedBranchId,
+      }))
+    }
+  }, [selectedBranchId])
+
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }))
   }

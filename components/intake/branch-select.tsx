@@ -26,6 +26,7 @@ export function BranchSelect({
   const b2 = branches.filter((b) => b.class === "B.2")
   const b3 = branches.filter((b) => b.class === "B.3")
   const b4 = branches.filter((b) => b.class === "B.4")
+  const activeBranch = branches.find((b) => b.id === value)
 
   return (
     <div className="flex flex-col gap-2">
@@ -79,6 +80,11 @@ export function BranchSelect({
           </SelectGroup>
         </SelectContent>
       </Select>
+      {activeBranch ? (
+        <p className="text-xs text-muted-foreground">
+          🏢 Cabang otomatis terisi: <span className="font-semibold text-foreground">{activeBranch.code} - {activeBranch.name} ({activeBranch.class})</span>
+        </p>
+      ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>
   )
