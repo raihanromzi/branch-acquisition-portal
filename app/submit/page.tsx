@@ -13,6 +13,7 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
@@ -23,11 +24,10 @@ import { formatRupiah, parseRupiah } from "@/src/domain/currency"
 import type { AcquisitionType } from "@/src/types/entities"
 
 const TYPES: { id: AcquisitionType; label: string; desc: string }[] = [
-  { id: "INDIVIDUAL", label: "Individual", desc: "Tabungan / Deposito Perorangan" },
-  { id: "BUSINESS", label: "Business", desc: "Giro Bisnis & Modal Kerja" },
-  { id: "PAYROLL", label: "Corporate Payroll", desc: "Paket Penggajian Karyawan" },
-  { id: "PRIORITY", label: "Priority & Wealth", desc: "Nasabah Prioritas & Wealth Management" },
-  { id: "MERCHANT_OTBR", label: "Merchant & EDC (OTBR)", desc: "Pemasangan EDC / QRIS Merchant" },
+  { id: "PAYROLL", label: "Payroll", desc: "Program Penggajian & Karyawan" },
+  { id: "BUSINESS", label: "Pebisnis", desc: "Giro Bisnis, Transaksi Usaha & LVM" },
+  { id: "PRIORITY", label: "Prioritas", desc: "Nasabah Prioritas & Wealth Management" },
+  { id: "INDIVIDUAL", label: "Individu", desc: "Tabungan & Transaksi Retail Perorangan" },
 ]
 
 function SubmitFormInner() {
@@ -60,8 +60,8 @@ function SubmitFormInner() {
   const [nip, setNip] = useState("")
   const [customerName, setCustomerName] = useState("")
   const [cif, setCif] = useState("")
-  const [acquisitionType, setAcquisitionType] = useState<AcquisitionType>("INDIVIDUAL")
-  const [productCode, setProductCode] = useState("SAV-TAB-001")
+  const [acquisitionType, setAcquisitionType] = useState<AcquisitionType>("PAYROLL")
+  const [productCode, setProductCode] = useState("PAY-CORP-001")
   const [visitDate, setVisitDate] = useState("")
   const [amountRaw, setAmountRaw] = useState("")
   const [estimatedEmployees, setEstimatedEmployees] = useState("")
@@ -118,12 +118,22 @@ function SubmitFormInner() {
   }, [nip])
 
   const filteredProducts = useMemo(() => {
-    return products.filter((p) => p.acquisitionType === acquisitionType)
+    return products.filter((p) =>
+      p.categories ? p.categories.includes(acquisitionType) : p.acquisitionType === acquisitionType,
+    )
+  }, [acquisitionType])
+
+  const otherProducts = useMemo(() => {
+    return products.filter(
+      (p) => !(p.categories ? p.categories.includes(acquisitionType) : p.acquisitionType === acquisitionType),
+    )
   }, [acquisitionType])
 
   function handleTypeChange(val: AcquisitionType) {
     setAcquisitionType(val)
-    const available = products.filter((p) => p.acquisitionType === val)
+    const available = products.filter((p) =>
+      p.categories ? p.categories.includes(val) : p.acquisitionType === val,
+    )
     if (available[0]) {
       setProductCode(available[0].code)
     }
@@ -227,6 +237,8 @@ function SubmitFormInner() {
     setEstimatedAumRaw("")
     setEstimatedSalesRaw("")
     setErrors({})
+    setAcquisitionType("PAYROLL")
+    setProductCode("PAY-CORP-001")
   }
 
   return (
@@ -469,6 +481,18 @@ function SubmitFormInner() {
                         </SelectItem>
                       ))}
                     </SelectGroup>
+                    {otherProducts.length > 0 ? (
+                      <SelectGroup>
+                        <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 pt-2 px-2">
+                          Produk Mandiri Lainnya
+                        </SelectLabel>
+                        {otherProducts.map((p) => (
+                          <SelectItem key={p.code} value={p.code}>
+                            {p.name} ({p.code})
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ) : null}
                   </SelectContent>
                 </Select>
                 {errors.productCode ? (
@@ -571,11 +595,12 @@ function SubmitFormInner() {
                 </div>
               ) : null}
 
-              {acquisitionType === "MERCHANT_OTBR" ? (
+              {/* LVM / Merchant Specific Fields */}
+              {productCode === "LVM-MERCH-001" ? (
                 <>
                   <div className="flex flex-col gap-2">
                     <Label className="text-sm font-semibold text-foreground">
-                      Tipe Perangkat EDC
+                      Tipe Layanan LVM / Merchant
                     </Label>
                     <Select value={edcType} onValueChange={setEdcType}>
                       <SelectTrigger className="h-11 w-full rounded-xl border-input bg-background px-3.5 text-sm shadow-xs">
@@ -583,10 +608,10 @@ function SubmitFormInner() {
                       </SelectTrigger>
                       <SelectContent className="rounded-xl">
                         <SelectGroup>
-                          <SelectItem value="Countertop EDC">Countertop EDC</SelectItem>
-                          <SelectItem value="Wireless / Mobile EDC">Wireless / Mobile EDC</SelectItem>
+                          <SelectItem value="Livin' Merchant App (POS & QRIS)">Livin&apos; Merchant App (POS & QRIS)</SelectItem>
                           <SelectItem value="QRIS Soundbox">QRIS Soundbox</SelectItem>
-                          <SelectItem value="Livin' Merchant App">Livin&apos; Merchant App</SelectItem>
+                          <SelectItem value="Android Portable EDC">Android Portable EDC</SelectItem>
+                          <SelectItem value="Countertop EDC">Countertop EDC</SelectItem>
                         </SelectGroup>
                       </SelectContent>
                     </Select>

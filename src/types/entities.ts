@@ -44,6 +44,7 @@ export interface Product {
   segment: ProductSegment
   acquisitionType: AcquisitionType
   description: string
+  categories?: AcquisitionType[]
 }
 
 export type NbdsResult = "NEW_CIF" | "EXISTING_CIF" | "UNVERIFIED"
