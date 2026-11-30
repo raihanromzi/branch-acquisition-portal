@@ -1,6 +1,7 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { Suspense, useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import { CheckCircle2Icon, Loader2Icon, LockIcon, SearchIcon, ShieldCheckIcon, XCircleIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -11,7 +12,6 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
@@ -29,9 +29,34 @@ const TYPES: { id: AcquisitionType; label: string; desc: string }[] = [
   { id: "MERCHANT_OTBR", label: "Merchant & EDC (OTBR)", desc: "Pemasangan EDC / QRIS Merchant" },
 ]
 
-export default function SubmitPage() {
+function SubmitFormInner() {
+  const searchParams = useSearchParams()
+  const branchParam = searchParams.get("branch")
+
+  // Resolve target branch from URL param (or active branch/default)
+  const resolvedBranch = useMemo(() => {
+    if (branchParam) {
+      const match = branches.find((b) => b.id === branchParam)
+      if (match) return match
+    }
+    // Check localStorage fallback if opened on same browser
+    if (typeof window !== "undefined") {
+      try {
+        const raw = window.localStorage.getItem("branch-acquisition-portal:v2")
+        if (raw) {
+          const parsed = JSON.parse(raw) as { state?: { selectedBranchId?: string } }
+          const storedBranchId = parsed?.state?.selectedBranchId
+          if (storedBranchId && storedBranchId !== "ALL") {
+            const match = branches.find((b) => b.id === storedBranchId)
+            if (match) return match
+          }
+        }
+      } catch {}
+    }
+    return branches[0]
+  }, [branchParam])
+
   const [nip, setNip] = useState("")
-  const [branchId, setBranchId] = useState("")
   const [customerName, setCustomerName] = useState("")
   const [cif, setCif] = useState("")
   const [acquisitionType, setAcquisitionType] = useState<AcquisitionType>("INDIVIDUAL")
@@ -118,11 +143,6 @@ export default function SubmitPage() {
       return
     }
 
-    if (!branchId) {
-      setErrors({ branchId: "Kode cabang tujuan wajib dipilih." })
-      return
-    }
-
     if (!customerName.trim()) {
       setErrors({ customerName: "Nama nasabah / perusahaan wajib diisi." })
       return
@@ -130,7 +150,7 @@ export default function SubmitPage() {
 
     const payload: Record<string, unknown> = {
       nip: cleanedNip,
-      branchId,
+      branchId: resolvedBranch.id,
       customerName: customerName.trim(),
       cif: cif.trim() || undefined,
       acquisitionType,
@@ -199,7 +219,6 @@ export default function SubmitPage() {
 
   function handleReset() {
     setSubmittedId(null)
-    setBranchId("")
     setCustomerName("")
     setCif("")
     setAmountRaw("")
@@ -210,12 +229,14 @@ export default function SubmitPage() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50/60 px-4 py-8 sm:py-12">
+    <div className="min-h-screen bg-zinc-50/60 p-4 font-sans text-foreground sm:p-6 md:p-10 dark:bg-zinc-950">
       <div className="mx-auto max-w-xl">
-        <header className="mb-8">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 shadow-xs">
-            <ShieldCheckIcon className="size-4 text-emerald-600" />
-            <span className="text-xs font-semibold tracking-tight">Bank Mandiri · Sales Field Form</span>
+        {/* Header */}
+        <header className="mb-6">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <span>Bank Mandiri</span>
+            <span>·</span>
+            <span className="text-emerald-600 dark:text-emerald-400">Portal Akuisisi Sales</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Acquisition Intake
@@ -223,6 +244,10 @@ export default function SubmitPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             Input akuisisi langsung dari lapangan. Data otomatis tersinkronisasi ke sistem monitoring cabang.
           </p>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+            <LockIcon className="size-3.5 text-emerald-600 shrink-0" />
+            <span>Cabang Terkunci Otomatis: <strong>{resolvedBranch.code} - {resolvedBranch.name} ({resolvedBranch.class})</strong></span>
+          </div>
         </header>
 
         {submittedId ? (
@@ -238,7 +263,7 @@ export default function SubmitPage() {
               <div className="mt-4 w-full rounded-xl bg-muted/40 p-4 text-left text-xs text-muted-foreground">
                 <p>Status: <span className="font-medium text-foreground">Waiting for Approval</span></p>
                 <p className="mt-1">Petugas: <span className="font-medium text-foreground">{verifiedStaff?.name} ({verifiedStaff?.nip})</span></p>
-                <p className="mt-1">Cabang Tujuan: <span className="font-semibold text-emerald-600 dark:text-emerald-400">{branches.find((b) => b.id === branchId)?.code} - {branches.find((b) => b.id === branchId)?.name}</span></p>
+                <p className="mt-1">Cabang Tujuan: <span className="font-semibold text-emerald-600 dark:text-emerald-400">{resolvedBranch.code} - {resolvedBranch.name} ({resolvedBranch.class})</span></p>
                 <p className="mt-1">Nasabah: <span className="font-medium text-foreground">{customerName}</span></p>
               </div>
               <Button
@@ -251,12 +276,9 @@ export default function SubmitPage() {
             </div>
           </div>
         ) : (
-          <form
-            onSubmit={handleSubmit}
-            className="rounded-2xl border border-border bg-background p-6 shadow-xs sm:p-8"
-          >
+          <form onSubmit={handleSubmit} className="rounded-2xl border border-border bg-background p-6 shadow-xs sm:p-8">
             {errors.general ? (
-              <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-700">
+              <div className="mb-6 rounded-xl border border-destructive/20 bg-destructive/10 p-3.5 text-xs text-destructive">
                 {errors.general}
               </div>
             ) : null}
@@ -272,16 +294,7 @@ export default function SubmitPage() {
                   inputMode="numeric"
                   placeholder="Contoh: 198503152010121001"
                   value={nip}
-                  onChange={(e) => {
-                    const cleaned = e.target.value.replace(/\D/g, "").slice(0, 18)
-                    setNip(cleaned)
-                    if (cleaned.length === 18) {
-                      const s = staff.find((m) => m.nip === cleaned)
-                      if (s && !branchId) {
-                        setBranchId(s.branchId)
-                      }
-                    }
-                  }}
+                  onChange={(e) => setNip(e.target.value.replace(/\D/g, "").slice(0, 18))}
                   className="h-11 rounded-xl border-input bg-background px-3.5 text-sm tabular-nums shadow-xs"
                 />
                 {verifiedStaff ? (
@@ -296,78 +309,26 @@ export default function SubmitPage() {
                 {errors.nip ? <p className="text-xs font-medium text-rose-600">{errors.nip}</p> : null}
               </div>
 
-              {/* Branch Selection Field */}
+              {/* Branch Field - PERMANENTLY LOCKED FROM THE START */}
               <div className="flex flex-col gap-2">
-                <Label htmlFor="branchId" className="text-sm font-semibold text-foreground">
-                  Kode & Nama Cabang Tujuan <span className="text-rose-500">*</span>
+                <Label htmlFor="branchId" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <span>Kode & Nama Cabang Tujuan</span>
+                  <span className="text-rose-500">*</span>
                 </Label>
-                {branchId && branches.find((b) => b.id === branchId) ? (
-                  <div className="flex h-11 items-center justify-between rounded-xl border border-input bg-muted/60 px-3.5 text-sm shadow-xs">
-                    <div className="flex items-center gap-2 truncate">
-                      <LockIcon className="size-4 text-emerald-600 shrink-0" />
-                      <span className="font-semibold text-foreground truncate">
-                        {branches.find((b) => b.id === branchId)?.code} - {branches.find((b) => b.id === branchId)?.name} ({branches.find((b) => b.id === branchId)?.class})
-                      </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 shrink-0">
-                      🔒 Terkunci
+                <div className="flex h-11 items-center justify-between rounded-xl border border-input bg-muted/60 px-3.5 text-sm shadow-xs">
+                  <div className="flex items-center gap-2 truncate">
+                    <LockIcon className="size-4 text-emerald-600 shrink-0" />
+                    <span className="font-semibold text-foreground truncate">
+                      {resolvedBranch.code} - {resolvedBranch.name} ({resolvedBranch.class})
                     </span>
                   </div>
-                ) : (
-                  <Select value={branchId} onValueChange={setBranchId}>
-                    <SelectTrigger id="branchId" className="h-11 rounded-xl border-input bg-background px-3.5 text-sm shadow-xs w-full">
-                      <SelectValue placeholder="Pilih Cabang Tujuan (Area 141)..." />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-[300px]">
-                      <SelectGroup>
-                        <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                          Total B1 (Kelas B.1 - 4 Cabang)
-                        </SelectLabel>
-                        {branches.filter((b) => b.class === "B.1").map((b) => (
-                          <SelectItem key={b.id} value={b.id}>
-                            {b.code} - {b.name} ({b.class})
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                      <SelectGroup>
-                        <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                          Total B2 (Kelas B.2 - 5 Cabang)
-                        </SelectLabel>
-                        {branches.filter((b) => b.class === "B.2").map((b) => (
-                          <SelectItem key={b.id} value={b.id}>
-                            {b.code} - {b.name} ({b.class})
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                      <SelectGroup>
-                        <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                          Total B3 (Kelas B.3 - 10 Cabang)
-                        </SelectLabel>
-                        {branches.filter((b) => b.class === "B.3").map((b) => (
-                          <SelectItem key={b.id} value={b.id}>
-                            {b.code} - {b.name} ({b.class})
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                      <SelectGroup>
-                        <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                          Total B4 (Kelas B.4 - 12 Cabang)
-                        </SelectLabel>
-                        {branches.filter((b) => b.class === "B.4").map((b) => (
-                          <SelectItem key={b.id} value={b.id}>
-                            {b.code} - {b.name} ({b.class})
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                )}
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 shrink-0">
+                    🔒 Terkunci
+                  </span>
+                </div>
                 <p className="text-xs text-muted-foreground">
-                  {branchId
-                    ? "Cabang telah terisi dan terkunci otomatis, tidak dapat diganti."
-                    : "Pilih cabang tujuan sekali; cabang akan terkunci otomatis."}
+                  Form ini telah terhubung dan terkunci khusus untuk cabang {resolvedBranch.name}.
                 </p>
-                {errors.branchId ? <p className="text-xs font-medium text-rose-600">{errors.branchId}</p> : null}
               </div>
 
               {/* Customer Name */}
@@ -392,95 +353,103 @@ export default function SubmitPage() {
 
               {/* CIF (Optional) */}
               <div className="flex flex-col gap-2">
-                <Label htmlFor="cif" className="text-sm font-semibold text-foreground">
-                  Nomor CIF (Opsional)
-                </Label>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="cif" className="text-sm font-semibold text-foreground">
+                    CIF Nasabah (Opsional / Verifikasi NBDS)
+                  </Label>
+                  <span className="text-xs text-muted-foreground">GMM Validasi</span>
+                </div>
+                <div className="flex gap-2">
                   <Input
                     id="cif"
+                    inputMode="numeric"
                     placeholder="Contoh: 1002003001"
                     value={cif}
                     onChange={(e) => {
-                      setCif(e.target.value)
+                      setCif(e.target.value.replace(/\D/g, ""))
                       setCifStatus(null)
                     }}
-                    className="h-11 rounded-xl border-input bg-background px-3.5 text-sm tabular-nums shadow-xs"
+                    className="h-11 flex-1 rounded-xl border-input bg-background px-3.5 text-sm tabular-nums shadow-xs"
                   />
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={!cif.trim() || cifLoading}
                     onClick={handleCifLookup}
-                    className="h-11 shrink-0 rounded-xl px-4 text-sm font-semibold shadow-xs"
+                    disabled={!cif.trim() || cifLoading}
+                    className="h-11 rounded-xl px-4 text-xs font-medium"
                   >
                     {cifLoading ? (
-                      <>
-                        <Loader2Icon className="size-4 animate-spin" data-icon="inline-start" />
-                        Mencari di Server...
-                      </>
+                      <Loader2Icon className="size-4 animate-spin" />
                     ) : (
                       <>
-                        <SearchIcon className="size-4" data-icon="inline-start" />
-                        Validate
+                        <SearchIcon className="size-3.5" data-icon="inline-start" />
+                        Cek NBDS
                       </>
                     )}
                   </Button>
                 </div>
-                {cifLoading ? (
-                  <p className="text-xs font-medium text-amber-600">
-                    <Loader2Icon className="mr-1 inline size-3 animate-spin align-[-2px]" />
-                    Memeriksa CIF ke sistem NBDS silang bank...
-                  </p>
-                ) : null}
-                {cifStatus?.state === "found" ? (
-                  <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400">
-                    <CheckCircle2Icon className="size-3.5" />
-                    CIF terdaftar: {cifStatus.name} · Status {cifStatus.result}
+                {cifStatus ? (
+                  <div
+                    className={`mt-1 flex items-center gap-2 rounded-xl border p-3 text-xs ${
+                      cifStatus.state === "found"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                        : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+                    }`}
+                  >
+                    {cifStatus.state === "found" ? (
+                      <ShieldCheckIcon className="size-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <XCircleIcon className="size-4 shrink-0 text-amber-600" />
+                    )}
+                    <div>
+                      <p className="font-semibold">{cifStatus.result || "CIF Tidak Terdaftar di NBDS"}</p>
+                      <p className="text-[11px] opacity-80">
+                        {cifStatus.name
+                          ? `Teridentifikasi: ${cifStatus.name}`
+                          : "Dianggap sebagai prospek baru / verifikasi manual cabang."}
+                      </p>
+                    </div>
                   </div>
                 ) : null}
-                {cifStatus?.state === "not_found" ? (
-                  <div className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-400">
-                    <XCircleIcon className="size-3.5" />
-                    CIF tidak ditemukan di sistem. Nasabah akan diproses sebagai kandidat New CIF.
-                  </div>
-                ) : null}
-                {cifStatus?.state === "error" ? (
-                  <p className="text-xs font-medium text-rose-600">{cifStatus.message}</p>
-                ) : null}
-                {errors.cif ? <p className="text-xs font-medium text-rose-600">{errors.cif}</p> : null}
-                <p className="text-xs text-muted-foreground">
-                  Kosongkan bila calon nasabah baru (New CIF). Klik Validate untuk cek ke server pusat.
-                </p>
               </div>
 
               {/* Acquisition Type */}
               <div className="flex flex-col gap-2">
                 <Label className="text-sm font-semibold text-foreground">
-                  Jenis Akuisisi
+                  Jenis Perolehan (Tipe Akuisisi)
                 </Label>
-                <Select value={acquisitionType} onValueChange={(v) => handleTypeChange(v as AcquisitionType)}>
-                  <SelectTrigger className="h-11 w-full rounded-xl border-input bg-background px-3.5 text-sm shadow-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    <SelectGroup>
-                      {TYPES.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
-                          {t.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {TYPES.find((t) => t.id === acquisitionType)?.desc}
-                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {TYPES.map((t) => {
+                    const isSelected = acquisitionType === t.id
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => handleTypeChange(t.id)}
+                        className={`flex flex-col rounded-xl border p-3.5 text-left transition-all ${
+                          isSelected
+                            ? "border-black bg-zinc-900 text-white shadow-xs dark:border-white dark:bg-white dark:text-black"
+                            : "border-border bg-background hover:bg-muted/50"
+                        }`}
+                      >
+                        <span className="font-semibold text-xs tracking-tight">{t.label}</span>
+                        <span
+                          className={`mt-1 text-[11px] leading-tight ${
+                            isSelected ? "text-zinc-300 dark:text-zinc-600" : "text-muted-foreground"
+                          }`}
+                        >
+                          {t.desc}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
-              {/* Product */}
+              {/* Product Code */}
               <div className="flex flex-col gap-2">
                 <Label className="text-sm font-semibold text-foreground">
-                  Produk Mandiri
+                  Produk Bank Mandiri
                 </Label>
                 <Select value={productCode} onValueChange={setProductCode}>
                   <SelectTrigger className="h-11 w-full rounded-xl border-input bg-background px-3.5 text-sm shadow-xs">
@@ -661,5 +630,19 @@ export default function SubmitPage() {
         )}
       </div>
     </div>
+  )
+}
+
+export default function SubmitPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center text-xs text-muted-foreground">
+          Memuat formulir akuisisi cabang...
+        </div>
+      }
+    >
+      <SubmitFormInner />
+    </Suspense>
   )
 }

@@ -38,7 +38,7 @@ const seedState = (): PortalState => ({
   submissions: structuredClone(submissions),
   pipeline: structuredClone(pipeline),
   intakeDraft: null,
-  selectedBranchId: "ALL",
+  selectedBranchId: "14143",
 })
 
 let state: PortalState = seedState()
