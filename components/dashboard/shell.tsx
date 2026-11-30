@@ -1,7 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import { SearchIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 
 import { ApprovalTab } from "@/components/approval/approval-tab"
 import { BranchCombobox } from "@/components/dashboard/branch-combobox"
@@ -12,7 +11,6 @@ import { IntakeTab } from "@/components/intake/intake-tab"
 import { MonitoringTab } from "@/components/monitoring/monitoring-tab"
 import { PipelineTab } from "@/components/pipeline/pipeline-tab"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { Input } from "@/components/ui/input"
 import { syncRemoteSubmissions } from "@/src/data/store"
 import {
   Sidebar,
@@ -29,7 +27,6 @@ import {
 
 export function DashboardShell() {
   const [activeModule, setActiveModule] = useState<ModuleId>("overview")
-  const [query, setQuery] = useState("")
 
   useEffect(() => {
     void syncRemoteSubmissions()
@@ -38,16 +35,6 @@ export function DashboardShell() {
     }, 8000)
     return () => clearInterval(timer)
   }, [])
-
-  const filteredModules = useMemo(() => {
-    const term = query.trim().toLowerCase()
-    if (!term) return MODULES
-    return MODULES.filter(
-      (module) =>
-        module.label.toLowerCase().includes(term) ||
-        module.description.toLowerCase().includes(term),
-    )
-  }, [query])
 
   const activeModuleMeta =
     MODULES.find((item) => item.id === activeModule) ?? MODULES[0]
@@ -78,25 +65,14 @@ export function DashboardShell() {
               </div>
             </div>
 
-            {/* Cabang Aktif Selector (Sejajar & Searchable) */}
+            {/* Cabang Aktif Selector (Searchable & Full-width) */}
             <BranchCombobox />
-
-            <div className="relative group-data-[collapsible=icon]:hidden">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-sidebar-foreground/50" />
-              <Input
-                type="search"
-                placeholder="Search modules..."
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                className="h-8 border-sidebar-border bg-sidebar-accent pl-8 text-xs text-sidebar-foreground placeholder:text-sidebar-foreground/50"
-              />
-            </div>
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {filteredModules.map((item) => (
+                  {MODULES.map((item) => (
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
                         isActive={activeModule === item.id}
@@ -109,11 +85,6 @@ export function DashboardShell() {
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   ))}
-                  {filteredModules.length === 0 ? (
-                    <p className="px-3 py-2 text-xs text-muted-foreground">
-                      No modules match &ldquo;{query}&rdquo;
-                    </p>
-                  ) : null}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
