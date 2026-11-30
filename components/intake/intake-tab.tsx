@@ -53,7 +53,7 @@ export function IntakeTab() {
   function shareWhatsApp() {
     const url = getSubmitUrl()
     const text = encodeURIComponent(
-      `*Portal Akuisisi Sales - Bank Mandiri*\nCabang: ${activeBranch.code} - ${activeBranch.name} (${activeBranch.class})\n\nSilakan input perolehan nasabah hari ini (Individu, Pebisnis, Payroll, Prioritas, Merchant) melalui form resmi berikut:\n${url}`,
+      `*Portal Akuisisi Sales - Bank Mandiri Area Gentengkali*\nCabang: ${activeBranch.code} - ${activeBranch.name} (${activeBranch.class})\n\nSilakan input perolehan nasabah hari ini (Individu, Pebisnis, Payroll, Prioritas, Merchant) melalui form resmi berikut:\n${url}`,
     )
     window.open(`https://wa.me/?text=${text}`, "_blank")
   }

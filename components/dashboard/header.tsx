@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { CalendarDaysIcon, RotateCcwIcon } from "lucide-react"
 
+import { BankMandiriLogo } from "@/components/brand/bank-mandiri-logo"
 import { Badge } from "@/components/reui/badge"
 import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
@@ -19,7 +20,10 @@ export function Header({ breadcrumb }: { breadcrumb: string }) {
     <header className="flex min-h-14 items-center justify-between gap-4 border-b border-border bg-background px-5 lg:px-7">
       <div className="flex min-w-0 items-center gap-2 text-sm">
         <SidebarTrigger className="-ms-1.5" aria-label="Toggle sidebar" />
-        <span className="truncate text-muted-foreground">Bank Mandiri</span>
+        <div className="hidden sm:flex h-5 w-auto items-center justify-center rounded bg-white px-1 shadow-xs border border-border/40">
+          <BankMandiriLogo className="h-3 w-auto object-contain" />
+        </div>
+        <span className="truncate text-muted-foreground">Bank Mandiri Area Gentengkali</span>
         <span aria-hidden="true" className="text-muted-foreground">
           /
         </span>

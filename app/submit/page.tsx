@@ -4,6 +4,7 @@ import { Suspense, useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { CheckCircle2Icon, Loader2Icon, LockIcon, SearchIcon, ShieldCheckIcon, XCircleIcon } from "lucide-react"
 
+import { BankMandiriLogo } from "@/components/brand/bank-mandiri-logo"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -233,10 +234,15 @@ function SubmitFormInner() {
       <div className="mx-auto max-w-xl">
         {/* Header */}
         <header className="mb-6">
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            <span>Bank Mandiri</span>
-            <span>·</span>
-            <span className="text-emerald-600 dark:text-emerald-400">Portal Akuisisi Sales</span>
+          <div className="mb-2 flex items-center gap-2">
+            <div className="flex h-6.5 w-auto items-center justify-center rounded-md bg-white px-2 py-0.5 shadow-xs border border-border/40">
+              <BankMandiriLogo className="h-4 w-auto object-contain" />
+            </div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <span>Bank Mandiri Area Gentengkali</span>
+              <span>·</span>
+              <span className="text-emerald-600 dark:text-emerald-400">Portal Akuisisi Sales</span>
+            </div>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Acquisition Intake

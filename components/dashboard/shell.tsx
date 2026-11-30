@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { ApprovalTab } from "@/components/approval/approval-tab"
+import { BankMandiriLogo } from "@/components/brand/bank-mandiri-logo"
 import { BranchCombobox } from "@/components/dashboard/branch-combobox"
 import { Header } from "@/components/dashboard/header"
 import { MODULES, type ModuleId } from "@/components/dashboard/modules"
@@ -52,14 +53,14 @@ export function DashboardShell() {
         <Sidebar variant="inset" collapsible="icon">
           <SidebarHeader className="flex flex-col gap-3 p-4">
             <div className="flex items-center gap-2.5 group-data-[collapsible=icon]:justify-center">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-semibold tracking-tight text-sidebar-primary-foreground">
-                BM
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-xs border border-sidebar-border/50 overflow-hidden">
+                <BankMandiriLogo className="h-4.5 w-full object-contain" />
               </div>
               <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-                <p className="truncate text-sm font-semibold tracking-tight">
-                  Bank Mandiri
+                <p className="truncate text-xs sm:text-sm font-bold tracking-tight text-sidebar-foreground" title="Bank Mandiri Area Gentengkali">
+                  Bank Mandiri Area Gentengkali
                 </p>
-                <p className="truncate text-xs text-sidebar-foreground/60">
+                <p className="truncate text-[11px] text-sidebar-foreground/60">
                   Acquisition Portal
                 </p>
               </div>
