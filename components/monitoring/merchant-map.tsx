@@ -21,16 +21,23 @@ function cell(point: MapPoint, zoom: number) {
   return `${Math.round(point.latitude / (0.01 * scale))}:${Math.round(point.longitude / (0.01 * scale))}`
 }
 
-function makePointMarker(point: MapPoint, active: boolean, onSelect: (id: string) => void) {
+function makePointMarker(point: MapPoint, active: boolean, map: mapboxgl.Map, onSelect: (id: string) => void) {
   const element = document.createElement("button")
   const size = active ? 18 : point.emphasis ? 14 : 10
   element.type = "button"
   element.setAttribute("aria-label", point.label)
-  element.title = point.label
   element.className = "cursor-pointer rounded-full border-2 border-background focus:outline-none"
   element.style.cssText = `width:${size}px;height:${size}px;background:${point.color};${active ? "box-shadow:0 0 0 4px color-mix(in srgb, var(--primary) 30%, transparent)" : ""}`
+
+  const popup = new mapboxgl.Popup({ closeButton: false, offset: 10, className: "text-xs" })
+    .setLngLat([point.longitude, point.latitude])
+    .setText(point.label)
+
+  element.addEventListener("mouseenter", () => popup.addTo(map))
+  element.addEventListener("mouseleave", () => popup.remove())
   element.addEventListener("click", (event) => {
     event.stopPropagation()
+    popup.remove()
     onSelect(point.id)
   })
   return new mapboxgl.Marker({ element, anchor: "center" }).setLngLat([point.longitude, point.latitude])
@@ -122,7 +129,7 @@ export function MerchantMap({
       const zoom = map.getZoom()
       if (zoom >= 14) {
         for (const point of points) {
-          markersRef.current.push(makePointMarker(point, activePointId === point.id, onSelect).addTo(map))
+          markersRef.current.push(makePointMarker(point, activePointId === point.id, map, onSelect).addTo(map))
         }
         return
       }
@@ -134,7 +141,7 @@ export function MerchantMap({
       }
       for (const group of groups.values()) {
         if (group.length === 1) {
-          markersRef.current.push(makePointMarker(group[0], activePointId === group[0].id, onSelect).addTo(map))
+          markersRef.current.push(makePointMarker(group[0], activePointId === group[0].id, map, onSelect).addTo(map))
           continue
         }
         const latitude = group.reduce((sum, item) => sum + item.latitude, 0) / group.length

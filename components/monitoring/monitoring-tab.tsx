@@ -9,7 +9,6 @@ import { EdcMerchantList } from "@/components/monitoring/edc-merchant-list"
 import { EdcVisitModal } from "@/components/monitoring/edc-visit-modal"
 import type { MapPoint } from "@/components/monitoring/merchant-map"
 import { MerchantMapLazy } from "@/components/monitoring/merchant-map-lazy"
-import { Badge } from "@/components/reui/badge"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
 import { Button } from "@/components/ui/button"
 import { getCatalog } from "@/src/data/store"
@@ -90,15 +89,6 @@ export function MonitoringTab() {
           <EdcCsvUploader branchId={branchId} onUploaded={() => setRefreshKey((key) => key + 1)} />
         </div>
       </div>
-
-      {data ? (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="mr-2 text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{data.summary.total}</span> merchant</span>
-          <Badge variant="destructive-light">{data.summary.redCount} perlu kunjungan</Badge>
-          <Badge variant="warning-light">{data.summary.yellowCount} perlu dipantau</Badge>
-          <Badge variant="success-light">{data.summary.greenCount} sehat</Badge>
-        </div>
-      ) : null}
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
