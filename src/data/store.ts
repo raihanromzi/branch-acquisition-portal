@@ -114,13 +114,6 @@ export function submitAcquisition(input: Record<string, unknown>) {
     return { ok: false as const, error: "VALIDATION_FAILED" as const, fieldErrors: validated.fieldErrors }
   }
   const product = products.find((item) => item.code === validated.data.productCode)
-  if (!product || product.acquisitionType !== validated.data.acquisitionType) {
-    return {
-      ok: false as const,
-      error: "VALIDATION_FAILED" as const,
-      fieldErrors: { productCode: "Select a product for this type" },
-    }
-  }
   const { nip: _unusedNip, branchId: submittedBranchId, ...fields } = validated.data
   void _unusedNip
   const staffName = staffMember?.name || `Sales Officer (${submittedNip})`
@@ -130,7 +123,7 @@ export function submitAcquisition(input: Record<string, unknown>) {
     nip: submittedNip,
     staffName,
     branchId: submittedBranchId || staffMember?.branchId || "14143",
-    productName: product.name,
+    productName: product?.name ?? validated.data.productCode,
     nbdsResult: classifyNbds(fields.cif),
     status: "SUBMITTED",
     acceptedWithoutNewCif: false,

@@ -41,16 +41,6 @@ export async function POST(request: Request) {
     }
 
     const product = products.find((p) => p.code === validated.data.productCode)
-    if (!product || product.acquisitionType !== validated.data.acquisitionType) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "VALIDATION_FAILED",
-          fieldErrors: { productCode: "Select a valid product for this type" },
-        },
-        { status: 400 },
-      )
-    }
 
     const { nip: _unusedNip, branchId: submittedBranchId, ...fields } = validated.data
     void _unusedNip
@@ -62,7 +52,7 @@ export async function POST(request: Request) {
       nip,
       staffName,
       branchId: submittedBranchId || defaultBranchId,
-      productName: product.name,
+      productName: product?.name ?? validated.data.productCode,
       nbdsResult: classifyNbds(fields.cif),
       status: "SUBMITTED",
       acceptedWithoutNewCif: false,
