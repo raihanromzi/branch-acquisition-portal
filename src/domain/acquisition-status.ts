@@ -8,6 +8,7 @@ export type TransitionReason =
   | "CONFIRMATION_REQUIRED"
 
 const ALLOWED: Record<AcquisitionStatus, AcquisitionStatus[]> = {
+  SUBMITTED: [],
   WAITING_APPROVAL: ["ACCEPTED_GMM", "REJECTED"],
   ACCEPTED_GMM: ["COMPLETED"],
   REJECTED: [],

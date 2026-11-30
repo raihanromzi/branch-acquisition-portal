@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react"
 
-import { ApprovalTab } from "@/components/approval/approval-tab"
 import { BankMandiriLogo } from "@/components/brand/bank-mandiri-logo"
+import { SubmissionsTab } from "@/components/submissions/submissions-tab"
 import { BranchCombobox } from "@/components/dashboard/branch-combobox"
 import { Header } from "@/components/dashboard/header"
 import { MODULES, type ModuleId } from "@/components/dashboard/modules"
@@ -42,7 +42,7 @@ export function DashboardShell() {
   const panel = {
     overview: <OverviewTab />,
     intake: <IntakeTab />,
-    approval: <ApprovalTab />,
+    submissions: <SubmissionsTab />,
     pipeline: <PipelineTab />,
     monitoring: <MonitoringTab />,
   }

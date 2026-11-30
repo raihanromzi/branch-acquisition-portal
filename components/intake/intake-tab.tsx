@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import {
-  ArrowRightIcon,
   CheckIcon,
   CopyIcon,
   ExternalLinkIcon,
@@ -28,8 +27,6 @@ export function IntakeTab() {
 
   // Submissions for this specific branch
   const branchSubmissions = submissions.filter((s) => s.branchId === targetBranchId)
-  const pendingCount = branchSubmissions.filter((s) => s.status === "WAITING_APPROVAL").length
-  const acceptedCount = branchSubmissions.filter((s) => s.status === "ACCEPTED_GMM" || s.status === "COMPLETED").length
 
   function getSubmitUrl() {
     return typeof window !== "undefined"
@@ -155,7 +152,7 @@ export function IntakeTab() {
               <span>Sinkronisasi Otomatis</span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Data yang dikirim langsung masuk ke antrean Approval cabang ini untuk diverifikasi NIP & status GMM NBDS.
+              Data yang dikirim langsung tersimpan di database dan tersedia pada menu Submissions.
             </p>
           </FramePanel>
         </Frame>
@@ -170,21 +167,16 @@ export function IntakeTab() {
           </FrameDescription>
         </FrameHeader>
         <FramePanel>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="rounded-xl bg-muted/40 p-4 border border-border/50">
               <p className="text-xs text-muted-foreground">Total Pengajuan Masuk</p>
               <p className="mt-1 text-2xl font-bold tracking-tight text-foreground">{branchSubmissions.length}</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">Dari seluruh sales</p>
-            </div>
-            <div className="rounded-xl bg-amber-500/10 p-4 border border-amber-500/20">
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Menunggu Approval</p>
-              <p className="mt-1 text-2xl font-bold tracking-tight text-amber-700 dark:text-amber-400">{pendingCount}</p>
-              <p className="mt-0.5 text-[11px] text-amber-600/80 dark:text-amber-400/80">Perlu review supervisor</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">Dari seluruh sales lapangan</p>
             </div>
             <div className="rounded-xl bg-emerald-500/10 p-4 border border-emerald-500/20">
-              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Diterima & Selesai</p>
-              <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">{acceptedCount}</p>
-              <p className="mt-0.5 text-[11px] text-emerald-600/80 dark:text-emerald-400/80">Eligible GMM & Closing</p>
+              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Status Data</p>
+              <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">Tersimpan</p>
+              <p className="mt-0.5 text-[11px] text-emerald-600/80 dark:text-emerald-400/80">Langsung siap di-export CSV</p>
             </div>
             <div className="rounded-xl bg-muted/40 p-4 border border-border/50">
               <p className="text-xs text-muted-foreground">Kode Cabang Mandiri</p>

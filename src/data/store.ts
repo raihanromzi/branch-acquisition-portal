@@ -133,7 +133,7 @@ export function submitAcquisition(input: Record<string, unknown>) {
     branchId: submittedBranchId || staffMember.branchId,
     productName: product.name,
     nbdsResult: classifyNbds(fields.cif),
-    status: "WAITING_APPROVAL",
+    status: "SUBMITTED",
     acceptedWithoutNewCif: false,
     ...fields,
   }

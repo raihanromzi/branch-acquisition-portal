@@ -4,7 +4,7 @@ import { useMemo } from "react"
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis } from "recharts"
 import { CalendarDaysIcon } from "lucide-react"
 
-import { STATUS_LABEL } from "@/components/intake/status"
+import { TYPE_LABEL } from "@/components/intake/status"
 import { Badge, type BadgeProps } from "@/components/reui/badge"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
 import { Button } from "@/components/ui/button"
@@ -21,7 +21,7 @@ import { formatRupiah } from "@/src/domain/currency"
 import { STAGE_LABEL, STAGE_ORDER } from "@/src/domain/pipeline"
 import { getCatalog } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
-import type { AcquisitionStatus, BranchKpi, PipelineCategory } from "@/src/types/entities"
+import type { BranchKpi, PipelineCategory } from "@/src/types/entities"
 
 /** Target achievement at or above this share counts as on track. */
 const ON_TRACK_TARGET_PERCENT = 90
@@ -39,12 +39,6 @@ const stageConfig = {
   MERCHANT: { label: "Merchant", color: "var(--chart-4)" },
 } satisfies ChartConfig
 
-const STATUS_BADGE: Record<AcquisitionStatus, BadgeProps["variant"]> = {
-  WAITING_APPROVAL: "info-light",
-  ACCEPTED_GMM: "success-light",
-  REJECTED: "destructive-light",
-  COMPLETED: "success-light",
-}
 
 function KpiTile({
   label,
@@ -124,7 +118,13 @@ export function OverviewTab() {
     }
   }, [isAll, selectedBranchId, kpi])
 
-  const pending = filteredSubmissions.filter((item) => item.status === "WAITING_APPROVAL").length
+  const submissionsByType = useMemo(
+    () =>
+      (["PAYROLL", "BUSINESS", "PRIORITY", "INDIVIDUAL"] as const)
+        .map((type) => ({ type, count: filteredSubmissions.filter((item) => item.acquisitionType === type).length }))
+        .filter((item) => item.count > 0),
+    [filteredSubmissions],
+  )
 
   const submissionsPerDay = useMemo(() => {
     return Object.entries(
@@ -189,10 +189,9 @@ export function OverviewTab() {
           note={`${effectiveKpi.wholesaleUnits} unit Wholesale CB`}
         />
         <KpiTile
-          label="Menunggu Approval"
-          value={String(pending)}
-          badge={pending > 0 ? { label: "Perlu Review", variant: "warning-light" } : undefined}
-          note={`${filteredSubmissions.length} total pengajuan tercatat`}
+          label="Total data masuk"
+          value={String(filteredSubmissions.length)}
+          note="Pengajuan tersimpan di database"
         />
       </div>
 
@@ -231,23 +230,26 @@ export function OverviewTab() {
 
         <Frame className="min-w-0">
           <FrameHeader>
-            <FrameTitle>Ringkasan Status Approval</FrameTitle>
+            <FrameTitle>Komposisi Kategori Akuisisi</FrameTitle>
             <p className="text-xs text-muted-foreground">{filteredSubmissions.length} pengajuan</p>
           </FrameHeader>
           <FramePanel className="flex flex-col gap-4">
-            {(Object.keys(STATUS_LABEL) as AcquisitionStatus[]).map((status) => {
-              const count = filteredSubmissions.filter((item) => item.status === status).length
-              const share = filteredSubmissions.length > 0 ? Math.round((count / filteredSubmissions.length) * 100) : 0
-              return (
-                <div key={status} className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <Badge variant={STATUS_BADGE[status]}>{STATUS_LABEL[status]}</Badge>
-                    <span className="text-sm font-medium tabular-nums">{count}</span>
+            {submissionsByType.length === 0 ? (
+              <p className="text-xs text-muted-foreground">Belum ada data pengajuan.</p>
+            ) : (
+              submissionsByType.map(({ type, count }) => {
+                const share = filteredSubmissions.length > 0 ? Math.round((count / filteredSubmissions.length) * 100) : 0
+                return (
+                  <div key={type} className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <Badge variant="info-light">{TYPE_LABEL[type]}</Badge>
+                      <span className="text-sm font-medium tabular-nums">{count}</span>
+                    </div>
+                    <Progress value={share} aria-label={`${TYPE_LABEL[type]} share`} />
                   </div>
-                  <Progress value={share} aria-label={`${STATUS_LABEL[status]} share`} />
-                </div>
-              )
-            })}
+                )
+              })
+            )}
           </FramePanel>
         </Frame>
       </div>

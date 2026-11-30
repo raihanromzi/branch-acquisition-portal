@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       branchId: submittedBranchId || staffMember.branchId,
       productName: product.name,
       nbdsResult: classifyNbds(fields.cif),
-      status: "WAITING_APPROVAL",
+      status: "SUBMITTED",
       acceptedWithoutNewCif: false,
       ...fields,
     }

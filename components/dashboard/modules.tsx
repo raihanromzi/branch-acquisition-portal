@@ -1,8 +1,8 @@
 import {
   ClipboardListIcon,
+  InboxIcon,
   LayoutDashboardIcon,
   MapIcon,
-  ShieldCheckIcon,
   WorkflowIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -11,7 +11,7 @@ export const MODULES = [
   {
     id: "overview",
     label: "Dashboard",
-    description: "Branch KPIs, pipeline stages and approvals at a glance.",
+    description: "Branch KPIs, pipeline stages and submissions at a glance.",
     icon: LayoutDashboardIcon,
   },
   {
@@ -21,10 +21,10 @@ export const MODULES = [
     icon: ClipboardListIcon,
   },
   {
-    id: "approval",
-    label: "Approval",
-    description: "Review and approve acquisition submissions.",
-    icon: ShieldCheckIcon,
+    id: "submissions",
+    label: "Submissions",
+    description: "Data akuisisi masuk dan export CSV.",
+    icon: InboxIcon,
   },
   {
     id: "pipeline",

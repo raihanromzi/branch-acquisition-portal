@@ -50,6 +50,7 @@ export interface Product {
 export type NbdsResult = "NEW_CIF" | "EXISTING_CIF" | "UNVERIFIED"
 
 export type AcquisitionStatus =
+  | "SUBMITTED"
   | "WAITING_APPROVAL"
   | "ACCEPTED_GMM"
   | "REJECTED"

@@ -1,4 +1,5 @@
 export const STATUS_LABEL = {
+  SUBMITTED: "Terkirim",
   WAITING_APPROVAL: "Waiting for Approval",
   ACCEPTED_GMM: "Accepted (GMM)",
   REJECTED: "Rejected (NIP/CIF Error)",

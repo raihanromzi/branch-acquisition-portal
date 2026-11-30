@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { CheckCircle2Icon, Loader2Icon, LockIcon, ShieldCheckIcon } from "lucide-react"
+import { CheckCircle2Icon, Loader2Icon, LockIcon } from "lucide-react"
 
 import { BankMandiriLogo } from "@/components/brand/bank-mandiri-logo"
 import { Button } from "@/components/ui/button"
@@ -254,7 +254,7 @@ function SubmitFormInner() {
                 Nomor referensi pengajuan: <span className="font-semibold text-foreground">{submittedId}</span>
               </p>
               <div className="mt-4 w-full rounded-xl bg-muted/40 p-4 text-left text-xs text-muted-foreground">
-                <p>Status: <span className="font-medium text-foreground">Waiting for Approval</span></p>
+                <p>Status: <span className="font-medium text-foreground">Tersimpan di database</span></p>
                 <p className="mt-1">Petugas: <span className="font-medium text-foreground">{verifiedStaff?.name} ({verifiedStaff?.nip})</span></p>
                 <p className="mt-1">Cabang Tujuan: <span className="font-semibold text-emerald-600 dark:text-emerald-400">{resolvedBranch.code} - {resolvedBranch.name} ({resolvedBranch.class})</span></p>
                 <p className="mt-1">Nasabah: <span className="font-medium text-foreground">{customerName}</span></p>

@@ -24,6 +24,7 @@ export async function ensureSubmissionsTable() {
       acquisition_type TEXT NOT NULL,
       customer_name TEXT NOT NULL,
       cif TEXT,
+      account_number TEXT,
       product_code TEXT NOT NULL,
       product_name TEXT NOT NULL,
       amount BIGINT,
@@ -38,6 +39,7 @@ export async function ensureSubmissionsTable() {
       accepted_without_new_cif BOOLEAN NOT NULL DEFAULT FALSE
     );
   `
+  await sql`ALTER TABLE submissions ADD COLUMN IF NOT EXISTS account_number TEXT`
   tableEnsured = true
 }
 
@@ -48,12 +50,12 @@ export async function insertSubmissionDb(sub: AcquisitionSubmission): Promise<bo
   await sql`
     INSERT INTO submissions (
       id, submitted_at, nip, staff_name, branch_id, acquisition_type,
-      customer_name, cif, product_code, productName, amount,
+      customer_name, cif, account_number, product_code, product_name, amount,
       estimated_employees, estimated_aum, edc_type, estimated_sales_volume,
       visit_date, nbds_result, status, note, accepted_without_new_cif
     ) VALUES (
       ${sub.id}, ${sub.submittedAt}, ${sub.nip}, ${sub.staffName}, ${sub.branchId}, ${sub.acquisitionType},
-      ${sub.customerName}, ${sub.cif ?? null}, ${sub.productCode}, ${sub.productName}, ${sub.amount ?? null},
+      ${sub.customerName}, ${sub.cif ?? null}, ${sub.accountNumber ?? sub.cif ?? null}, ${sub.productCode}, ${sub.productName}, ${sub.amount ?? null},
       ${sub.estimatedEmployees ?? null}, ${sub.estimatedAum ?? null}, ${sub.edcType ?? null}, ${sub.estimatedSalesVolume ?? null},
       ${sub.visitDate}, ${sub.nbdsResult}, ${sub.status}, ${sub.note ?? null}, ${sub.acceptedWithoutNewCif}
     )
@@ -76,6 +78,7 @@ export async function fetchSubmissionsDb(): Promise<AcquisitionSubmission[]> {
       acquisition_type as "acquisitionType",
       customer_name as "customerName",
       cif,
+      account_number as "accountNumber",
       product_code as "productCode",
       product_name as "productName",
       amount,
@@ -100,6 +103,7 @@ export async function fetchSubmissionsDb(): Promise<AcquisitionSubmission[]> {
     acquisitionType: r.acquisitionType as AcquisitionSubmission["acquisitionType"],
     customerName: String(r.customerName),
     cif: r.cif ? String(r.cif) : undefined,
+    accountNumber: r.accountNumber ? String(r.accountNumber) : undefined,
     productCode: String(r.productCode),
     productName: String(r.productName),
     amount: r.amount !== null && r.amount !== undefined ? Number(r.amount) : undefined,
