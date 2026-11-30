@@ -90,8 +90,19 @@ export function MerchantMap({
       container: containerRef.current,
       style: "mapbox://styles/mapbox/light-v11",
       center: [points[0].longitude, points[0].latitude],
-      zoom: 12,
+      zoom: 13,
     })
+
+    const withCoords = points
+    if (withCoords.length > 1) {
+      const bounds = new mapboxgl.LngLatBounds(
+        [withCoords[0].longitude, withCoords[0].latitude],
+        [withCoords[0].longitude, withCoords[0].latitude],
+      )
+      for (const point of withCoords) bounds.extend([point.longitude, point.latitude])
+      map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 })
+    }
+
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right")
     map.on("error", (event) => {
       if (event.error?.message?.toLowerCase().includes("token")) {

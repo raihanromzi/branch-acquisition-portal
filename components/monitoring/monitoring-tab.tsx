@@ -60,7 +60,7 @@ export function MonitoringTab() {
 
   useEffect(() => {
     void loadEdc()
-    // loadEdc is intentionally derived from the filter values, avoiding stale query parameters.
+    // loadEdc intentionally derives its query from the current filter values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branchId, status, product, search, refreshKey])
 
@@ -106,20 +106,55 @@ export function MonitoringTab() {
       </div>
 
       {data ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Frame><FramePanel className="flex flex-col gap-1"><span className="text-xs text-muted-foreground">Total merchant</span><strong className="text-2xl tabular-nums">{data.summary.total}</strong></FramePanel></Frame>
-          <Frame><FramePanel className="flex flex-col gap-1"><span className="text-xs text-muted-foreground">Needs visit</span><Badge variant="destructive-light">{data.summary.redCount} merchant</Badge></FramePanel></Frame>
-          <Frame><FramePanel className="flex flex-col gap-1"><span className="text-xs text-muted-foreground">Watchlist</span><Badge variant="warning-light">{data.summary.yellowCount} merchant</Badge></FramePanel></Frame>
-          <Frame><FramePanel className="flex flex-col gap-1"><span className="text-xs text-muted-foreground">Healthy</span><Badge variant="success-light">{data.summary.greenCount} merchant</Badge></FramePanel></Frame>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="mr-2 text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{data.summary.total}</span> merchant</span>
+          <Badge variant="destructive-light">{data.summary.redCount} perlu kunjungan</Badge>
+          <Badge variant="warning-light">{data.summary.yellowCount} perlu dipantau</Badge>
+          <Badge variant="success-light">{data.summary.greenCount} sehat</Badge>
         </div>
       ) : null}
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-      <div className="grid min-h-[620px] gap-4 xl:grid-cols-[320px_minmax(0,1fr)_340px]">
-        <Frame className="min-h-0"><FrameHeader><FrameTitle>Merchant EDC</FrameTitle></FrameHeader><FramePanel className="min-h-0 flex-1">{data ? <EdcMerchantList merchants={data.merchants} selectedId={selected?.id ?? null} onSelect={setSelected} statusFilter={status} onStatusFilter={setStatus} productFilter={product} onProductFilter={setProduct} search={search} onSearch={setSearch} /> : <p className="text-xs text-muted-foreground">Memuat merchant...</p>}</FramePanel></Frame>
-        <Frame><FrameHeader><FrameTitle>Peta Merchant ({branch?.name})</FrameTitle><p className="text-xs text-muted-foreground">Merah butuh kunjungan, kuning perlu dipantau, hijau sehat.</p></FrameHeader><FramePanel><MerchantMapLazy points={mapPoints} onSelect={(id) => setSelected(data?.merchants.find((item) => item.id === id) ?? null)} heightClassName="h-[520px]" /></FramePanel></Frame>
-        <Frame className="min-h-0"><FrameHeader><FrameTitle>Detail Merchant</FrameTitle></FrameHeader><FramePanel>{selected ? <EdcMerchantCard merchant={selected} refreshKey={refreshKey} onClose={() => setSelected(null)} onLogVisit={() => setVisitOpen(true)} /> : <p className="py-8 text-center text-xs text-muted-foreground">Pilih merchant untuk melihat detail.</p>}</FramePanel></Frame>
+      <div className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)_320px]">
+        <Frame className="h-[640px] min-h-0" spacing="sm">
+          <FrameHeader><FrameTitle>Merchant</FrameTitle></FrameHeader>
+          <FramePanel className="min-h-0">
+            {data ? (
+              <EdcMerchantList
+                merchants={data.merchants}
+                selectedId={selected?.id ?? null}
+                onSelect={setSelected}
+                statusFilter={status}
+                onStatusFilter={setStatus}
+                productFilter={product}
+                onProductFilter={setProduct}
+                search={search}
+                onSearch={setSearch}
+              />
+            ) : <p className="text-xs text-muted-foreground">Memuat merchant...</p>}
+          </FramePanel>
+        </Frame>
+
+        <Frame className="h-[640px] min-h-0" spacing="sm">
+          <FrameHeader><FrameTitle>Peta merchant</FrameTitle></FrameHeader>
+          <FramePanel className="min-h-0 p-0">
+            <MerchantMapLazy
+              points={mapPoints}
+              onSelect={(id) => setSelected(data?.merchants.find((item) => item.id === id) ?? null)}
+              heightClassName="h-full min-h-[580px]"
+            />
+          </FramePanel>
+        </Frame>
+
+        <Frame className="h-[640px] min-h-0" spacing="sm">
+          <FrameHeader><FrameTitle>Detail merchant</FrameTitle></FrameHeader>
+          <FramePanel className="min-h-0 overflow-y-auto">
+            {selected ? (
+              <EdcMerchantCard merchant={selected} refreshKey={refreshKey} onClose={() => setSelected(null)} onLogVisit={() => setVisitOpen(true)} />
+            ) : <p className="py-8 text-center text-xs text-muted-foreground">Pilih merchant untuk melihat detail.</p>}
+          </FramePanel>
+        </Frame>
       </div>
 
       <EdcVisitModal merchant={selected} branchId={branchId} open={visitOpen} onOpenChange={setVisitOpen} onSaved={() => setRefreshKey((key) => key + 1)} />

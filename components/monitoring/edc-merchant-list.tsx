@@ -4,7 +4,6 @@ import { useMemo, useState } from "react"
 import { SearchIcon } from "lucide-react"
 
 import { EdcStatusBadge } from "@/components/monitoring/edc-status-badge"
-import { Badge } from "@/components/reui/badge"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatRupiah } from "@/src/domain/currency"
@@ -19,9 +18,9 @@ const PRODUCT_FILTERS: { key: ProductType | "ALL"; label: string }[] = [
 
 const STATUS_TABS: { key: HealthStatus | "ALL"; label: string }[] = [
   { key: "ALL", label: "Semua" },
-  { key: "RED", label: "Needs visit" },
-  { key: "YELLOW", label: "Watchlist" },
-  { key: "GREEN", label: "Healthy" },
+  { key: "RED", label: "Perlu" },
+  { key: "YELLOW", label: "Pantau" },
+  { key: "GREEN", label: "Sehat" },
 ]
 
 function formatDistance(meters: number | null) {
@@ -80,10 +79,11 @@ export function EdcMerchantList({
       </div>
 
       <Tabs value={statusFilter} onValueChange={(value) => onStatusFilter(value as HealthStatus | "ALL")}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-4 gap-0.5 p-1">
           {STATUS_TABS.map((tab) => (
-            <TabsTrigger key={tab.key} value={tab.key} className="text-xs">
-              {tab.label} ({counts[tab.key]})
+            <TabsTrigger key={tab.key} value={tab.key} className="px-1 py-1 text-[11px]">
+              {tab.label}
+              <span className="ml-0.5 tabular-nums">({counts[tab.key]})</span>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -107,7 +107,7 @@ export function EdcMerchantList({
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1" style={{ maxHeight: "calc(100vh - 420px)" }}>
         {merchants.map((merchant) => {
           const isSelected = merchant.id === selectedId
           return (
@@ -140,11 +140,6 @@ export function EdcMerchantList({
         ) : null}
       </div>
 
-      <div className="flex items-center justify-between border-t border-border pt-2 text-xs text-muted-foreground">
-        <Badge variant="destructive-light">{counts.RED} needs visit</Badge>
-        <span>{counts.YELLOW} watchlist</span>
-        <span>{counts.GREEN} healthy</span>
-      </div>
     </div>
   )
 }
