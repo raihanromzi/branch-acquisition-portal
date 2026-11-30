@@ -31,12 +31,6 @@ export async function POST(request: Request) {
     }
 
     const staffMember = staff.find((s) => s.nip === nip)
-    if (!staffMember) {
-      return NextResponse.json(
-        { ok: false, error: "NIP_NOT_FOUND", fieldErrors: { nip: "NIP is not recognized in staff master" } },
-        { status: 400 },
-      )
-    }
 
     const validated = validateIntake(body)
     if (!validated.success) {
@@ -60,12 +54,14 @@ export async function POST(request: Request) {
 
     const { nip: _unusedNip, branchId: submittedBranchId, ...fields } = validated.data
     void _unusedNip
+    const staffName = staffMember?.name || `Sales Officer (${nip})`
+    const defaultBranchId = staffMember?.branchId || submittedBranchId
     const submission: AcquisitionSubmission = {
       id: `SUB-${Date.now().toString(36).toUpperCase()}`,
       submittedAt: new Date().toISOString(),
-      nip: staffMember.nip,
-      staffName: staffMember.name,
-      branchId: submittedBranchId || staffMember.branchId,
+      nip,
+      staffName,
+      branchId: submittedBranchId || defaultBranchId,
       productName: product.name,
       nbdsResult: classifyNbds(fields.cif),
       status: "SUBMITTED",

@@ -73,7 +73,7 @@ function SubmitFormInner() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submittedId, setSubmittedId] = useState<string | null>(null)
 
-  const verifiedStaff = useMemo(() => {
+  const knownStaff = useMemo(() => {
     const cleaned = nip.replace(/\D/g, "")
     if (cleaned.length !== 10) return null
     return staff.find((s) => s.nip === cleaned) ?? null
@@ -111,10 +111,6 @@ function SubmitFormInner() {
       return
     }
 
-    if (!verifiedStaff) {
-      setErrors({ nip: "NIP tidak ditemukan dalam database master pegawai." })
-      return
-    }
 
     if (!customerName.trim()) {
       setErrors({ customerName: "Nama nasabah / perusahaan wajib diisi." })
@@ -255,7 +251,7 @@ function SubmitFormInner() {
               </p>
               <div className="mt-4 w-full rounded-xl bg-muted/40 p-4 text-left text-xs text-muted-foreground">
                 <p>Status: <span className="font-medium text-foreground">Tersimpan di database</span></p>
-                <p className="mt-1">Petugas: <span className="font-medium text-foreground">{verifiedStaff?.name} ({verifiedStaff?.nip})</span></p>
+                <p className="mt-1">NIP Sales Officer: <span className="font-medium text-foreground">{nip}</span></p>
                 <p className="mt-1">Cabang Tujuan: <span className="font-semibold text-emerald-600 dark:text-emerald-400">{resolvedBranch.code} - {resolvedBranch.name} ({resolvedBranch.class})</span></p>
                 <p className="mt-1">Nasabah: <span className="font-medium text-foreground">{customerName}</span></p>
               </div>
@@ -290,13 +286,13 @@ function SubmitFormInner() {
                   onChange={(e) => setNip(e.target.value.replace(/\D/g, "").slice(0, 10))}
                   className="h-11 rounded-xl border-input bg-background px-3.5 text-sm tabular-nums shadow-xs"
                 />
-                {verifiedStaff ? (
+                {knownStaff ? (
                   <p className="text-xs font-medium text-emerald-600">
-                    Terverifikasi: {verifiedStaff.name} (Cabang Home-Base: {verifiedStaff.branchId})
+                    Terdaftar: {knownStaff.name} (Cabang Home-Base: {knownStaff.branchId})
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Masukkan NIP pegawai aktif Anda (10 digit) untuk verifikasi identitas cabang.
+                    Masukkan NIP Sales Officer (10 digit).
                   </p>
                 )}
                 {errors.nip ? <p className="text-xs font-medium text-rose-600">{errors.nip}</p> : null}

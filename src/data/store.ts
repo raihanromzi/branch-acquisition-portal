@@ -107,10 +107,8 @@ export type StoreError =
   | "CONFIRMATION_REQUIRED"
 
 export function submitAcquisition(input: Record<string, unknown>) {
-  const staffMember = lookupStaff(String(input.nip ?? ""))
-  if (!staffMember) {
-    return { ok: false as const, error: "NIP_NOT_FOUND" as const, fieldErrors: { nip: "NIP is not recognized" } }
-  }
+  const submittedNip = String(input.nip ?? "")
+  const staffMember = lookupStaff(submittedNip)
   const validated = validateIntake(input)
   if (!validated.success) {
     return { ok: false as const, error: "VALIDATION_FAILED" as const, fieldErrors: validated.fieldErrors }
@@ -123,14 +121,15 @@ export function submitAcquisition(input: Record<string, unknown>) {
       fieldErrors: { productCode: "Select a product for this type" },
     }
   }
-  const { nip: submittedNip, branchId: submittedBranchId, ...fields } = validated.data
-  void submittedNip
+  const { nip: _unusedNip, branchId: submittedBranchId, ...fields } = validated.data
+  void _unusedNip
+  const staffName = staffMember?.name || `Sales Officer (${submittedNip})`
   const submission: AcquisitionSubmission = {
     id: `SUB-${Date.now().toString(36).toUpperCase()}`,
     submittedAt: new Date().toISOString(),
-    nip: staffMember.nip,
-    staffName: staffMember.name,
-    branchId: submittedBranchId || staffMember.branchId,
+    nip: submittedNip,
+    staffName,
+    branchId: submittedBranchId || staffMember?.branchId || "14143",
     productName: product.name,
     nbdsResult: classifyNbds(fields.cif),
     status: "SUBMITTED",
