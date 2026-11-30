@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 
-import type { Merchant } from "@/src/types/entities"
+import type { MapPoint } from "@/components/monitoring/merchant-map"
 
 // Mapbox GL must render client-side only (plan constraint, T061).
 const MerchantMap = dynamic(
@@ -10,6 +10,10 @@ const MerchantMap = dynamic(
   { ssr: false },
 )
 
-export function MerchantMapLazy(props: { merchants: Merchant[]; onSelect: (merchant: Merchant) => void }) {
+export function MerchantMapLazy(props: {
+  points: MapPoint[]
+  onSelect: (id: string) => void
+  heightClassName?: string
+}) {
   return <MerchantMap {...props} />
 }

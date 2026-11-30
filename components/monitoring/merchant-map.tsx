@@ -4,39 +4,47 @@ import mapboxgl from "mapbox-gl"
 import "mapbox-gl/dist/mapbox-gl.css"
 import { useEffect, useRef, useState } from "react"
 
-import { isMerchantAlert } from "@/src/domain/merchant-alert"
-import type { Merchant } from "@/src/types/entities"
-
-// ponytail: simple grid clustering; swap for mapbox-gl GeoJSON source clustering if merchant counts grow past hundreds per branch.
-function cell(merchant: Merchant, zoom: number) {
-  const scale = 2 ** Math.max(0, 12 - zoom)
-  return `${Math.round(merchant.latitude / (0.01 * scale))}:${Math.round(merchant.longitude / (0.01 * scale))}`
+export interface MapPoint {
+  id: string
+  latitude: number
+  longitude: number
+  label: string
+  /** CSS color used for the marker fill. */
+  color: string
+  /** Draws the marker larger, for points that need attention. */
+  emphasis?: boolean
 }
 
-function makeMerchantMarker(merchant: Merchant, onSelect: (merchant: Merchant) => void) {
-  const alert = isMerchantAlert(merchant)
+// ponytail: simple grid clustering; swap for mapbox-gl GeoJSON source clustering if points grow past hundreds per branch.
+function cell(point: MapPoint, zoom: number) {
+  const scale = 2 ** Math.max(0, 12 - zoom)
+  return `${Math.round(point.latitude / (0.01 * scale))}:${Math.round(point.longitude / (0.01 * scale))}`
+}
+
+function makePointMarker(point: MapPoint, onSelect: (id: string) => void) {
   const element = document.createElement("button")
   element.type = "button"
-  element.setAttribute("aria-label", merchant.storeName)
+  element.setAttribute("aria-label", point.label)
+  element.title = point.label
   element.className = "cursor-pointer rounded-full border-2 border-background focus:outline-none"
-  element.style.cssText = `width:${alert ? 14 : 10}px;height:${alert ? 14 : 10}px;background:${alert ? "var(--danger)" : "var(--primary)"}`
+  element.style.cssText = `width:${point.emphasis ? 14 : 10}px;height:${point.emphasis ? 14 : 10}px;background:${point.color}`
   element.addEventListener("click", (event) => {
     event.stopPropagation()
-    onSelect(merchant)
+    onSelect(point.id)
   })
-  return new mapboxgl.Marker({ element, anchor: "center" }).setLngLat([merchant.longitude, merchant.latitude])
+  return new mapboxgl.Marker({ element, anchor: "center" }).setLngLat([point.longitude, point.latitude])
 }
 
 function makeClusterMarker({
   count,
-  hasAlert,
+  hasEmphasis,
   latitude,
   longitude,
   zoom,
   map,
 }: {
   count: number
-  hasAlert: boolean
+  hasEmphasis: boolean
   latitude: number
   longitude: number
   zoom: number
@@ -48,7 +56,7 @@ function makeClusterMarker({
   element.textContent = String(count)
   element.className =
     "cursor-pointer rounded-full border-2 border-background text-xs font-semibold tabular-nums focus:outline-none"
-  element.style.cssText = `width:28px;height:28px;background:${hasAlert ? "var(--danger)" : "var(--primary)"};color:var(--primary-foreground)`
+  element.style.cssText = `width:28px;height:28px;background:${hasEmphasis ? "var(--destructive)" : "var(--primary)"};color:var(--primary-foreground)`
   element.addEventListener("click", (event) => {
     event.stopPropagation()
     map.easeTo({ center: [longitude, latitude], zoom: Math.min(zoom + 2, 16) })
@@ -57,11 +65,13 @@ function makeClusterMarker({
 }
 
 export function MerchantMap({
-  merchants,
+  points,
   onSelect,
+  heightClassName = "h-[420px]",
 }: {
-  merchants: Merchant[]
-  onSelect: (merchant: Merchant) => void
+  points: MapPoint[]
+  onSelect: (id: string) => void
+  heightClassName?: string
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
@@ -71,7 +81,7 @@ export function MerchantMap({
   const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim()
 
   useEffect(() => {
-    if (!token || !containerRef.current || merchants.length === 0) return
+    if (!token || !containerRef.current || points.length === 0) return
 
     mapboxgl.accessToken = token
     setTokenError(null)
@@ -79,7 +89,7 @@ export function MerchantMap({
     const map = new mapboxgl.Map({
       container: containerRef.current,
       style: "mapbox://styles/mapbox/light-v11",
-      center: [merchants[0].longitude, merchants[0].latitude],
+      center: [points[0].longitude, points[0].latitude],
       zoom: 12,
     })
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right")
@@ -96,28 +106,28 @@ export function MerchantMap({
 
       const zoom = map.getZoom()
       if (zoom >= 14) {
-        for (const merchant of merchants) {
-          markersRef.current.push(makeMerchantMarker(merchant, onSelect).addTo(map))
+        for (const point of points) {
+          markersRef.current.push(makePointMarker(point, onSelect).addTo(map))
         }
         return
       }
 
-      const groups = new Map<string, Merchant[]>()
-      for (const merchant of merchants) {
-        const key = cell(merchant, zoom)
-        groups.set(key, [...(groups.get(key) ?? []), merchant])
+      const groups = new Map<string, MapPoint[]>()
+      for (const point of points) {
+        const key = cell(point, zoom)
+        groups.set(key, [...(groups.get(key) ?? []), point])
       }
       for (const group of groups.values()) {
         if (group.length === 1) {
-          markersRef.current.push(makeMerchantMarker(group[0], onSelect).addTo(map))
+          markersRef.current.push(makePointMarker(group[0], onSelect).addTo(map))
           continue
         }
-        const latitude = group.reduce((sum, m) => sum + m.latitude, 0) / group.length
-        const longitude = group.reduce((sum, m) => sum + m.longitude, 0) / group.length
+        const latitude = group.reduce((sum, item) => sum + item.latitude, 0) / group.length
+        const longitude = group.reduce((sum, item) => sum + item.longitude, 0) / group.length
         markersRef.current.push(
           makeClusterMarker({
             count: group.length,
-            hasAlert: group.some(isMerchantAlert),
+            hasEmphasis: group.some((item) => item.emphasis),
             latitude,
             longitude,
             zoom,
@@ -136,19 +146,19 @@ export function MerchantMap({
       map.remove()
       mapRef.current = null
     }
-  }, [token, merchants, onSelect])
+  }, [token, points, onSelect])
 
-  if (merchants.length === 0) {
+  if (points.length === 0) {
     return (
-      <div className="flex h-[420px] w-full items-center justify-center text-sm text-muted-foreground">
-        No merchants within branch area.
+      <div className={`${heightClassName} flex w-full items-center justify-center text-sm text-muted-foreground`}>
+        Tidak ada merchant pada area cabang ini.
       </div>
     )
   }
 
   if (!token || tokenError) {
     return (
-      <div className="flex h-[420px] w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center">
+      <div className={`${heightClassName} flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center`}>
         <div className="text-sm font-medium">Mapbox token missing or invalid</div>
         <p className="max-w-md text-xs text-muted-foreground">
           {tokenError ??
@@ -162,6 +172,6 @@ export function MerchantMap({
   }
 
   return (
-    <div ref={containerRef} className="h-[420px] w-full overflow-hidden rounded-lg border border-border" />
+    <div ref={containerRef} className={`${heightClassName} w-full overflow-hidden rounded-lg border border-border`} />
   )
 }
