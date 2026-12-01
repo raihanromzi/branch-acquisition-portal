@@ -6,20 +6,12 @@ import { SearchIcon } from "lucide-react"
 import { Badge } from "@/components/reui/badge"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
 import { BatchClosingPanel } from "@/components/pipeline/batch-closing-panel"
+import { BranchSearchPicker } from "@/components/pipeline/branch-search-picker"
 import { PicSearchPicker } from "@/components/pipeline/pic-search-picker"
 import { PipelineTimeline } from "@/components/pipeline/pipeline-timeline"
 import { StageInspector } from "@/components/pipeline/stage-inspector"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { getCatalog } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
 import type { PipelineStage } from "@/src/types/entities"
@@ -51,11 +43,6 @@ export function PipelineTab() {
 
   const effectiveStage: PipelineStage = selectedStage ?? selectedEntry?.stage ?? "PROSPECTING"
 
-  const b1 = branches.filter((b) => b.class === "B.1")
-  const b2 = branches.filter((b) => b.class === "B.2")
-  const b3 = branches.filter((b) => b.class === "B.3")
-  const b4 = branches.filter((b) => b.class === "B.4")
-
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
@@ -70,56 +57,7 @@ export function PipelineTab() {
               className="h-8 pl-8 text-xs"
             />
           </div>
-          <Select value={branchId} onValueChange={setBranchOverride}>
-            <SelectTrigger className="h-8 w-56 text-xs">
-              <SelectValue placeholder="Semua Cabang" />
-            </SelectTrigger>
-            <SelectContent className="max-h-[300px]">
-              <SelectItem value="ALL" className="font-semibold text-primary">
-                Semua Cabang (Area 141)
-              </SelectItem>
-              <SelectGroup>
-                <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                  Total B1 (Kelas B.1)
-                </SelectLabel>
-                {b1.map((branch) => (
-                  <SelectItem key={branch.id} value={branch.id}>
-                    {branch.code} - {branch.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-              <SelectGroup>
-                <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                  Total B2 (Kelas B.2)
-                </SelectLabel>
-                {b2.map((branch) => (
-                  <SelectItem key={branch.id} value={branch.id}>
-                    {branch.code} - {branch.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-              <SelectGroup>
-                <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                  Total B3 (Kelas B.3)
-                </SelectLabel>
-                {b3.map((branch) => (
-                  <SelectItem key={branch.id} value={branch.id}>
-                    {branch.code} - {branch.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-              <SelectGroup>
-                <SelectLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                  Total B4 (Kelas B.4)
-                </SelectLabel>
-                {b4.map((branch) => (
-                  <SelectItem key={branch.id} value={branch.id}>
-                    {branch.code} - {branch.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          <BranchSearchPicker branches={branches} value={branchId} onChange={setBranchOverride} />
           <PicSearchPicker staff={staff} value={picNip} onChange={setPicNip} />
         </div>
 
