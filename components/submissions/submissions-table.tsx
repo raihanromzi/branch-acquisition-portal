@@ -7,6 +7,8 @@ import {
   CheckIcon,
   ChevronDownIcon,
   DownloadIcon,
+  FileSpreadsheetIcon,
+  FileTextIcon,
   RefreshCwIcon,
   SearchIcon,
   XIcon,
@@ -24,9 +26,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { getCatalog, syncRemoteSubmissions } from "@/src/data/store"
 import { formatRupiah } from "@/src/domain/currency"
-import { exportSubmissionsToCsv } from "@/src/exports/csv"
+import { exportSubmissionsCsv, exportSubmissionsExcel, printSubmissions } from "@/src/exports/submissions-export"
 import { useStore } from "@/src/data/use-store"
 import type { AcquisitionSubmission, BranchClass } from "@/src/types/entities"
 
@@ -292,10 +300,29 @@ export function SubmissionsTable() {
             <RefreshCwIcon className={syncing ? "animate-spin" : undefined} data-icon="inline-start" />
             Sync data
           </Button>
-          <Button type="button" size="sm" onClick={() => exportSubmissionsToCsv(rows)} disabled={rows.length === 0}>
-            <DownloadIcon data-icon="inline-start" />
-            Export CSV
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" size="sm" disabled={rows.length === 0}>
+                <DownloadIcon data-icon="inline-start" />
+                Export
+                <ChevronDownIcon data-icon="inline-end" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => exportSubmissionsExcel(rows)}>
+                <FileSpreadsheetIcon className="size-4 text-emerald-600" />
+                <span>Excel (.xlsx)</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportSubmissionsCsv(rows)}>
+                <DownloadIcon className="size-4 text-blue-600" />
+                <span>CSV (.csv)</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => printSubmissions(rows)}>
+                <FileTextIcon className="size-4 text-rose-600" />
+                <span>PDF / Cetak</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
       <DataGrid table={table} recordCount={rows.length} emptyMessage="Tidak ada data submission yang sesuai.">
