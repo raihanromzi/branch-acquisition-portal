@@ -101,7 +101,12 @@ export function OverviewTab() {
 
   // Ignore a summary left over from the previous scope while the new one loads.
   const current = summary?.scopeId === scopeId ? summary : null
-  const rankedBranches = useMemo(() => (current ? rankByReach(current.branches) : []), [current])
+  // A selected branch shows only its own row; the Area view ranks every branch.
+  const rankedBranches = useMemo(() => {
+    if (!current) return []
+    const ranked = rankByReach(current.branches)
+    return isAll ? ranked : ranked.filter((row) => row.branchId === selectedBranchId)
+  }, [current, isAll, selectedBranchId])
   const maxReach = Math.max(1, ...rankedBranches.map((row) => row.edcActive + row.lvmActive))
 
   // Submissions filtered by branch
@@ -208,9 +213,11 @@ export function OverviewTab() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Frame className="min-w-0">
           <FrameHeader>
-            <FrameTitle>Perbandingan EDC & LVM per Cabang</FrameTitle>
+            <FrameTitle>{isAll ? "Perbandingan EDC & LVM per Cabang" : "EDC & LVM Cabang"}</FrameTitle>
             <p className="text-xs text-muted-foreground">
-              Diurutkan dari jumlah EDC + LVM aktif. Klik cabang untuk memilihnya.
+              {isAll
+                ? "Diurutkan dari jumlah EDC + LVM aktif. Klik cabang untuk memilihnya."
+                : `${currentBranch?.code} · ${currentBranch?.name}`}
             </p>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
