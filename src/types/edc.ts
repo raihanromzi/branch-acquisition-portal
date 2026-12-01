@@ -98,7 +98,6 @@ export interface EdcDashboardSummary {
   /** "ALL" for the Area 141 consolidation, otherwise a branch id. */
   scopeId: string
   totals: EdcBranchSummary
-  branches: EdcBranchSummary[]
   problems: EdcProblemMerchant[]
 }
 

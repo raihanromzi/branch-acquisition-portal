@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const rows = await fetchEdcSummaryRows()
-    return NextResponse.json(buildDashboardSummary(scopeId, rows, branches.map((branch) => branch.id)))
+    return NextResponse.json(buildDashboardSummary(scopeId, rows))
   } catch (error) {
     console.error("Failed to build EDC dashboard summary", error)
     return NextResponse.json({ error: "Gagal memuat ringkasan EDC" }, { status: 500 })

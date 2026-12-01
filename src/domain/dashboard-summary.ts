@@ -79,23 +79,13 @@ export function topProblemMerchants(rows: EdcSummaryRow[], limit: number): EdcPr
     .slice(0, limit)
 }
 
-/**
- * Builds the dashboard payload for one scope. `branchIds` fixes the branch
- * list so branches with no merchants still appear with zero counts.
- */
-export function buildDashboardSummary(
-  scopeId: string,
-  rows: EdcSummaryRow[],
-  branchIds: string[],
-): EdcDashboardSummary {
+/** Builds the dashboard payload for one scope: its totals and top problem merchants. */
+export function buildDashboardSummary(scopeId: string, rows: EdcSummaryRow[]): EdcDashboardSummary {
   const isAll = scopeId === ALL_SCOPE_ID
   const scopedRows = isAll ? rows : rows.filter((row) => row.branchId === scopeId)
   return {
     scopeId,
     totals: summarizeBranch(scopeId, scopedRows),
-    branches: branchIds.map((branchId) =>
-      summarizeBranch(branchId, rows.filter((row) => row.branchId === branchId)),
-    ),
     problems: topProblemMerchants(scopedRows, DASHBOARD_PROBLEM_LIMIT),
   }
 }
