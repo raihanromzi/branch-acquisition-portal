@@ -2,22 +2,18 @@
 
 import { classifyNbds } from "@/src/domain/nbds"
 import { canTransition, isGmmEligible } from "@/src/domain/acquisition-status"
-import { advanceStage } from "@/src/domain/pipeline"
 import { validateIntake } from "@/src/domain/intake-schema"
 import { isValidNipFormat } from "@/src/domain/nip"
 import type {
   AcquisitionStatus,
   AcquisitionSubmission,
-  BranchPipelineEntry,
   NbdsResult,
-  VisitRecord,
 } from "@/src/types/entities"
 
 import { clearState, loadState, saveState } from "./persistence"
 import { branches } from "./seed/branches"
 import { kpi } from "./seed/kpi"
 import { merchants } from "./seed/merchants"
-import { pipeline } from "./seed/pipeline"
 import { products } from "./seed/products"
 import { staff } from "./seed/staff"
 import { submissions } from "./seed/submissions"
@@ -29,14 +25,12 @@ export interface IntakeDraft {
 
 interface PortalState {
   submissions: AcquisitionSubmission[]
-  pipeline: BranchPipelineEntry[]
   intakeDraft: IntakeDraft | null
   selectedBranchId: string
 }
 
 const seedState = (): PortalState => ({
   submissions: structuredClone(submissions),
-  pipeline: structuredClone(pipeline),
   intakeDraft: null,
   selectedBranchId: "14143",
 })
@@ -171,55 +165,6 @@ export function transitionStatus(
     submissions: state.submissions.map((item) => (item.id === submissionId ? updated : item)),
   })
   return { ok: true as const, submission: updated }
-}
-
-export function advancePipelineStage(entryId: string) {
-  const current = state.pipeline.find((item) => item.id === entryId)
-  if (!current) return { ok: false as const, error: "NOT_FOUND" as const }
-  const next = advanceStage(current.stage)
-  if (!next) return { ok: false as const, error: "INVALID_TRANSITION" as const }
-  const updated = { ...current, stage: next }
-  commit({ ...state, pipeline: state.pipeline.map((item) => (item.id === entryId ? updated : item)) })
-  return { ok: true as const, entry: updated }
-}
-
-export function addChecklistDone(entryId: string, itemId: string, done: boolean) {
-  const current = state.pipeline.find((item) => item.id === entryId)
-  if (!current) return { ok: false as const, error: "NOT_FOUND" as const }
-  const updated = {
-    ...current,
-    checklist: current.checklist.map((item) => (item.id === itemId ? { ...item, done } : item)),
-  }
-  commit({ ...state, pipeline: state.pipeline.map((item) => (item.id === entryId ? updated : item)) })
-  return { ok: true as const, entry: updated }
-}
-
-export function addVisitRecord(entryId: string, record: VisitRecord) {
-  const current = state.pipeline.find((item) => item.id === entryId)
-  if (!current) return { ok: false as const, error: "NOT_FOUND" as const }
-  if (!record.note.trim() || !record.date) {
-    return { ok: false as const, error: "VALIDATION_FAILED" as const }
-  }
-  const updated = { ...current, visitHistory: [...current.visitHistory, record] }
-  commit({ ...state, pipeline: state.pipeline.map((item) => (item.id === entryId ? updated : item)) })
-  return { ok: true as const, entry: updated }
-}
-
-export function batchMarkVisitsDone(entryIds: string[], today: string) {
-  let updated = 0
-  let skipped = 0
-  const selected = new Set(entryIds)
-  const pipelineNext = state.pipeline.map((entry) => {
-    if (!selected.has(entry.id)) return entry
-    if (entry.visitStatus === "SCHEDULED" && entry.scheduledDate === today) {
-      updated += 1
-      return { ...entry, visitStatus: "DONE" as const }
-    }
-    skipped += 1
-    return entry
-  })
-  commit({ ...state, pipeline: pipelineNext })
-  return { updated, skipped }
 }
 
 export function setIntakeDraft(draft: IntakeDraft) {

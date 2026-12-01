@@ -1,48 +1,64 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { batchMarkVisitsDone } from "@/src/data/store"
-import { selectBatchClosable } from "@/src/domain/pipeline"
-import type { BranchPipelineEntry } from "@/src/types/entities"
+import { closeBatchRequest } from "@/src/data/pipeline-client"
+import { selectBatchClosable, toIsoDay } from "@/src/domain/pipeline"
+import type { BranchPipeline } from "@/src/types/entities"
 
-export function BatchClosingPanel({ entries }: { entries: BranchPipelineEntry[] }) {
-  const today = new Date().toISOString().slice(0, 10)
-  const closable = selectBatchClosable(entries, today)
+interface BatchClosingPanelProps {
+  pipelines: BranchPipeline[]
+  branchId: string
+  actorNip: string
+  onDone: () => void
+}
+
+/** Lists today's scheduled visits in the branch and marks the selected ones as closed. */
+export function BatchClosingPanel({ pipelines, branchId, actorNip, onDone }: BatchClosingPanelProps) {
+  const today = useMemo(() => toIsoDay(new Date()), [])
+  const due = useMemo(() => selectBatchClosable(pipelines, today), [pipelines, today])
   const [selected, setSelected] = useState<string[]>([])
-  const [result, setResult] = useState("")
+  const [message, setMessage] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
   function toggle(id: string, checked: boolean) {
-    setSelected((current) => checked ? [...current, id] : current.filter((item) => item !== id))
+    setSelected((current) => (checked ? [...current, id] : current.filter((item) => item !== id)))
+  }
+
+  async function closeSelected() {
+    setBusy(true)
+    setMessage(null)
+    const result = await closeBatchRequest(branchId, actorNip, selected, today)
+    setBusy(false)
+    if (!result.ok) return setMessage(result.error)
+    setSelected([])
+    setMessage(`${result.closed} kunjungan ditutup.`)
+    onDone()
+  }
+
+  if (due.length === 0) {
+    return <p className="py-6 text-center text-xs text-muted-foreground">Tidak ada kunjungan terjadwal hari ini yang perlu ditutup.</p>
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">Visits scheduled for {today}.</p>
-      {closable.length === 0 ? <p className="text-sm">No scheduled visits for today.</p> : null}
-      {closable.map((entry) => (
-        <label key={entry.id} className="flex items-center gap-2 text-sm">
-          <Checkbox checked={selected.includes(entry.id)} onCheckedChange={(checked) => toggle(entry.id, checked === true)} />
-          {entry.customerName}
-        </label>
-      ))}
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" onClick={() => setSelected(closable.map((entry) => entry.id))}>Select all</Button>
-        <Button
-          type="button"
-          disabled={selected.length === 0}
-          onClick={() => {
-            const outcome = batchMarkVisitsDone(selected, today)
-            setResult(`${outcome.updated} marked Done, ${outcome.skipped} skipped.`)
-            setSelected([])
-          }}
-        >
-          Mark Visit Done
+      <div className="flex flex-col divide-y">
+        {due.map((pipeline) => (
+          <label key={pipeline.id} className="flex items-center gap-3 py-2.5 text-xs">
+            <Checkbox checked={selected.includes(pipeline.id)} onCheckedChange={(checked) => toggle(pipeline.id, checked === true)} />
+            <span className="font-medium">{pipeline.customerName}</span>
+            <span className="text-muted-foreground">{pipeline.creatorName}</span>
+          </label>
+        ))}
+      </div>
+      <div className="flex items-center justify-end gap-3">
+        {message ? <p className="text-xs text-muted-foreground">{message}</p> : null}
+        <Button type="button" size="sm" disabled={selected.length === 0 || busy} onClick={closeSelected}>
+          Tandai kunjungan selesai ({selected.length})
         </Button>
       </div>
-      {result ? <p className="text-sm">{result}</p> : null}
     </div>
   )
 }

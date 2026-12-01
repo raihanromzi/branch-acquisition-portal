@@ -221,12 +221,12 @@ columns and sample rows.
 - **FR-011**: The system MUST require a note before any submission can be rejected.
 - **FR-012**: The system MUST warn the approver and require confirmation before a submission
   with an Existing CIF or Unverified result is accepted as GMM.
-- **FR-013**: The system MUST provide a pipeline view filterable by branch and PIC.
-- **FR-014**: Each pipeline entry MUST move through the stages Prospecting, Pitching, Documents,
+- **FR-013** *(superseded by A1)*: The system MUST provide a pipeline view filterable by branch and PIC.
+- **FR-014** *(superseded by A1)*: Each pipeline entry MUST move through the stages Prospecting, Pitching, Documents,
   MoU/Agreement, and Acquisition/Live.
-- **FR-015**: Each pipeline entry MUST have a checklist and a visit history showing date, note,
+- **FR-015** *(superseded by A1)*: Each pipeline entry MUST have a checklist and a visit history showing date, note,
   and PIC.
-- **FR-016**: The system MUST provide a batch action that lets a branch manager or supervisor mark
+- **FR-016** *(amended by A1)*: The system MUST provide a batch action that lets a branch manager or supervisor mark
   multiple of today's scheduled visits as Done in one confirmation.
 - **FR-017**: The system MUST display branch KPIs: wholesale units, savings portfolio, merchant
   growth, Livin' Merchant activity, and EDC penetration.
@@ -310,3 +310,46 @@ columns and sample rows.
 - Route optimization is measured by total route distance from the branch office. Real traffic
   and fuel models are out of scope.
 - Customer personal data in the sample set is fictional.
+
+## Amendment A1: Pipeline revamp (2026-12-01)
+
+Supersedes User Story 3 and FR-013 to FR-015. FR-016 is amended as noted below. Approved by the
+product owner in the grilling session of 2026-12-01.
+
+**Concept.** A pipeline is a progress tracker for one prospect (a company, a person, or a
+restaurant) that a branch is trying to acquire. Any branch user can create one. Each pipeline records
+its status, the visits made, the tasks to do, and the customer details.
+
+**Status cycle (fixed for every pipeline).** Visit/Call Solutioning, then On Progress, then either
+Won Deal or Decline. Statuses may move forward or back until a terminal status (Won Deal or Decline)
+is set. Moving out of a terminal status requires the creator to reopen it. Setting Decline requires a
+reason.
+
+**Pipeline fields.** Customer name (required), pipeline source from a fixed list (required:
+Referral, Cold call, Walk-in branch, Existing customer), potential value in Rupiah (optional), account
+number of digits only (optional), reason not interested (required on Decline), creator NIP, branch,
+next visit date, and visit-closed flag.
+
+**Visit log (replaces the checklist and visit history).** Each visit records a date, follow-up result,
+note, and one optional photo as visit evidence. Photos are stored in Vercel Blob.
+
+**Tasks.** Each pipeline has its own task list, added and edited by users under any status. Tasks have
+a title and a done flag.
+
+**Visibility and permissions.** Every branch user sees all pipelines in their branch. Only the creator
+can edit, change status, add visits or tasks, or delete. Note: this prototype has no sign-in, so the
+acting user is chosen in the UI and the creator rule is enforced by that selection, not by
+authentication.
+
+**Batch closing (FR-016, amended).** Supervisors mark a day's visits done in one action. A pipeline
+appears in the batch when its next visit date is today and it is not yet closed.
+
+**Export.** Excel export of all pipelines in the branch: a Pipelines sheet with one row per pipeline, and
+a Visit Log sheet with one row per visit.
+
+**Storage.** Pipelines and visits move from browser localStorage to the shared database, like
+submissions. Requires constitution amendment 1.2.0.
+
+**Seed data.** Existing pipeline seed data is replaced by a small set of sample pipelines in the new
+shape, inserted into the database when it is empty.
+

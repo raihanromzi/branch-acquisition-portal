@@ -21,13 +21,12 @@ import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatRupiah } from "@/src/domain/currency"
 import { ALL_SCOPE_ID, salesChangePercent } from "@/src/domain/dashboard-summary"
-import { STAGE_LABEL, STAGE_ORDER } from "@/src/domain/pipeline"
+import { PIPELINE_STATUS_LABEL } from "@/src/domain/pipeline"
+import { fetchPipelines } from "@/src/data/pipeline-client"
 import { getCatalog } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
 import type { EdcDashboardSummary } from "@/src/types/edc"
-import type { PipelineCategory } from "@/src/types/entities"
-
-const CATEGORIES: PipelineCategory[] = ["PAYROLL", "PRIORITY", "BUSINESS", "MERCHANT"]
+import { PIPELINE_STATUSES, type BranchPipeline } from "@/src/types/entities"
 
 const trendConfig = {
   submissions: { label: "Submissions", color: "var(--primary)" },
@@ -38,11 +37,8 @@ const mixConfig = {
   lvm: { label: "LVM", color: "var(--chart-2)" },
 } satisfies ChartConfig
 
-const stageConfig = {
-  PAYROLL: { label: "Payroll", color: "var(--primary)" },
-  PRIORITY: { label: "Priority", color: "var(--chart-2)" },
-  BUSINESS: { label: "Business", color: "var(--chart-3)" },
-  MERCHANT: { label: "Merchant", color: "var(--chart-4)" },
+const statusConfig = {
+  count: { label: "Pipeline", color: "var(--primary)" },
 } satisfies ChartConfig
 
 function KpiTile({ label, value, note }: { label: string; value?: string; note?: string }) {
@@ -70,7 +66,8 @@ function formatDay(isoDay: string) {
 }
 
 export function OverviewTab() {
-  const { submissions, pipeline, selectedBranchId } = useStore()
+  const { submissions, selectedBranchId } = useStore()
+  const [pipelines, setPipelines] = useState<BranchPipeline[]>([])
   const { branches } = getCatalog()
 
   const isAll = !selectedBranchId || selectedBranchId === ALL_SCOPE_ID
@@ -117,11 +114,15 @@ export function OverviewTab() {
     [submissions, isAll, selectedBranchId],
   )
 
-  // Pipeline filtered by branch
-  const filteredPipeline = useMemo(
-    () => (isAll ? pipeline : pipeline.filter((item) => item.branchId === selectedBranchId)),
-    [pipeline, isAll, selectedBranchId],
-  )
+  useEffect(() => {
+    let cancelled = false
+    fetchPipelines(scopeId).then((list) => {
+      if (!cancelled) setPipelines(list)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [scopeId])
 
   const submissionsByType = useMemo(
     () =>
@@ -146,15 +147,13 @@ export function OverviewTab() {
       }, [])
   }, [filteredSubmissions])
 
-  const stageData = useMemo(() => {
-    return STAGE_ORDER.map((stage) => {
-      const row: Record<string, string | number> = { stage: STAGE_LABEL[stage] }
-      for (const category of CATEGORIES) {
-        row[category] = filteredPipeline.filter((entry) => entry.stage === stage && entry.category === category).length
-      }
-      return row
-    })
-  }, [filteredPipeline])
+  const statusData = useMemo(
+    () => PIPELINE_STATUSES.map((status) => ({
+      status: PIPELINE_STATUS_LABEL[status],
+      count: pipelines.filter((entry) => entry.status === status).length,
+    })),
+    [pipelines],
+  )
 
   const scopeName = isAll ? "Area 141" : `${currentBranch?.code} · ${currentBranch?.name}`
   const salesChange = current
@@ -348,21 +347,18 @@ export function OverviewTab() {
 
       <Frame className="min-w-0">
         <FrameHeader>
-          <FrameTitle>Distribusi Pipeline per Tahap</FrameTitle>
+          <FrameTitle>Distribusi Status Pipeline</FrameTitle>
           <p className="text-xs text-muted-foreground">
-            {isAll ? "Total seluruh pipeline Area 141" : `Pipeline aktif Cabang ${currentBranch?.name}`} ({filteredPipeline.length} pipeline)
+            {isAll ? "Total seluruh pipeline Area 141" : `Pipeline Cabang ${currentBranch?.name}`} ({pipelines.length} pipeline)
           </p>
         </FrameHeader>
         <FramePanel>
-          <ChartContainer config={stageConfig} className="h-72 w-full">
-            <BarChart accessibilityLayer data={stageData}>
+          <ChartContainer config={statusConfig} className="h-72 w-full">
+            <BarChart accessibilityLayer data={statusData}>
               <CartesianGrid vertical={false} />
-              <XAxis dataKey="stage" tickLine={false} axisLine={false} tickMargin={8} interval={0} />
+              <XAxis dataKey="status" tickLine={false} axisLine={false} tickMargin={8} interval={0} />
               <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              {CATEGORIES.map((category) => (
-                <Bar key={category} dataKey={category} stackId="stage" fill={`var(--color-${category})`} />
-              ))}
+              <Bar dataKey="count" fill="var(--color-count)" radius={4} />
             </BarChart>
           </ChartContainer>
         </FramePanel>

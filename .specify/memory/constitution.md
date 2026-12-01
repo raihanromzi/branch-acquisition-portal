@@ -1,6 +1,6 @@
 <!--
 Sync Impact Report
-Version change: 1.0.0 -> 1.1.0 (MINOR: approved scope amendment for shared mobile intake persistence)
+Version change: 1.1.0 -> 1.2.0 (MINOR: approved scope amendment extending shared persistence to branch pipelines and visit photos)
 Modified sections:
 - Core Principles (I. MVP-First Delivery): Added approved exception allowing minimal shared persistence for field sales acquisition intake.
 - Technology & UI Constraints: Authorized a minimal shared database and server API exclusively for the public mobile /submit route, with mobile responsiveness required for /submit.
@@ -26,6 +26,9 @@ Deferred non-governance items:
   As an approved amendment (v1.1.0), real-time field acquisition intake via a dedicated `/submit`
   route MAY use a minimal shared database and server API so mobile sales submissions reach the
   dashboard approval queue across devices.
+  As amendment v1.2.0, branch pipelines and their visit photos MAY use the same shared database
+  and server API so every branch user sees the same pipelines across devices; photos are stored in
+  Vercel Blob.
 - A feature is complete when the core flow works end to end and is demonstrable. Polish,
   optimization, and edge-case expansion MUST wait until the core flow is validated.
 - Rationale: The product exists to validate the workflow quickly. Speculative breadth delays
@@ -115,4 +118,4 @@ Deferred non-governance items:
   generation. Any deviation MUST be justified in the change description or rejected.
 - Complexity beyond MVP scope MUST be justified against Principle I before being added.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23
+**Version**: 1.2.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-01
