@@ -185,7 +185,7 @@ export function MerchantMap({
     popup.addTo(map)
     popupRef.current = popup
 
-    map.panTo([point.longitude, point.latitude], { duration: 600 })
+    map.flyTo({ center: [point.longitude, point.latitude], zoom: 16, duration: 900 })
   }, [activePointId, points])
 
   if (points.length === 0) {
