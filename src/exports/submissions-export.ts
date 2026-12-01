@@ -1,4 +1,4 @@
-import * as XLSX from "xlsx"
+import * as XLSX from "xlsx-js-style"
 
 import { TYPE_LABEL } from "@/components/intake/status"
 import { branches } from "@/src/data/seed/branches"
