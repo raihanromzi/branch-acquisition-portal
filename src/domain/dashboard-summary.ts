@@ -54,12 +54,6 @@ export function summarizeBranch(branchId: string, rows: EdcSummaryRow[]): EdcBra
   return summary
 }
 
-/** Largest first by EDC + LVM reach. Ties keep the input order. */
-export function rankByReach(summaries: EdcBranchSummary[]): EdcBranchSummary[] {
-  const reach = (summary: EdcBranchSummary) => summary.edcActive + summary.lvmActive
-  return [...summaries].sort((a, b) => reach(b) - reach(a))
-}
-
 /** Percent change of sales versus the previous period, rounded to one decimal. */
 export function salesChangePercent(current: number, previous: number): number {
   if (previous <= 0) return 0

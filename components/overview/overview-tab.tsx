@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis } from "recharts"
+import { Area, AreaChart, Bar, BarChart, Cell, CartesianGrid, Pie, PieChart, XAxis } from "recharts"
 import { CalendarDaysIcon } from "lucide-react"
 
 import { TYPE_LABEL } from "@/components/intake/status"
@@ -20,18 +20,22 @@ import {
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatRupiah } from "@/src/domain/currency"
-import { ALL_SCOPE_ID, rankByReach, salesChangePercent } from "@/src/domain/dashboard-summary"
+import { ALL_SCOPE_ID, salesChangePercent } from "@/src/domain/dashboard-summary"
 import { STAGE_LABEL, STAGE_ORDER } from "@/src/domain/pipeline"
-import { getCatalog, setSelectedBranch } from "@/src/data/store"
+import { getCatalog } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
 import type { EdcDashboardSummary } from "@/src/types/edc"
 import type { PipelineCategory } from "@/src/types/entities"
-import { cn } from "@/lib/utils"
 
 const CATEGORIES: PipelineCategory[] = ["PAYROLL", "PRIORITY", "BUSINESS", "MERCHANT"]
 
 const trendConfig = {
   submissions: { label: "Submissions", color: "var(--primary)" },
+} satisfies ChartConfig
+
+const mixConfig = {
+  edc: { label: "EDC", color: "var(--primary)" },
+  lvm: { label: "LVM", color: "var(--chart-2)" },
 } satisfies ChartConfig
 
 const stageConfig = {
@@ -101,13 +105,11 @@ export function OverviewTab() {
 
   // Ignore a summary left over from the previous scope while the new one loads.
   const current = summary?.scopeId === scopeId ? summary : null
-  // A selected branch shows only its own row; the Area view ranks every branch.
-  const rankedBranches = useMemo(() => {
-    if (!current) return []
-    const ranked = rankByReach(current.branches)
-    return isAll ? ranked : ranked.filter((row) => row.branchId === selectedBranchId)
-  }, [current, isAll, selectedBranchId])
-  const maxReach = Math.max(1, ...rankedBranches.map((row) => row.edcActive + row.lvmActive))
+  const mixData = [
+    { name: "edc", label: "EDC", value: current?.totals.edcActive ?? 0, fill: "var(--color-edc)" },
+    { name: "lvm", label: "LVM", value: current?.totals.lvmActive ?? 0, fill: "var(--color-lvm)" },
+  ]
+  const mixTotal = mixData.reduce((sum, item) => sum + item.value, 0)
 
   // Submissions filtered by branch
   const filteredSubmissions = useMemo(
@@ -213,63 +215,32 @@ export function OverviewTab() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Frame className="min-w-0">
           <FrameHeader>
-            <FrameTitle>{isAll ? "Perbandingan EDC & LVM per Cabang" : "EDC & LVM Cabang"}</FrameTitle>
+            <FrameTitle>Komposisi EDC & LVM</FrameTitle>
             <p className="text-xs text-muted-foreground">
-              {isAll
-                ? "Diurutkan dari jumlah EDC + LVM aktif. Klik cabang untuk memilihnya."
-                : `${currentBranch?.code} · ${currentBranch?.name}`}
+              {currentBranch?.code} · {currentBranch?.name}
             </p>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-primary" aria-hidden />
-                EDC
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-(--chart-2)" aria-hidden />
-                LVM
-              </span>
-            </div>
           </FrameHeader>
-          <FramePanel className="max-h-[520px] overflow-y-auto p-2">
+          <FramePanel>
             {current ? (
-              <ul className="flex flex-col">
-                {rankedBranches.map((row) => {
-                  const branch = branchById.get(row.branchId)
-                  const isSelected = row.branchId === selectedBranchId
-                  return (
-                    <li key={row.branchId}>
-                      <button
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => setSelectedBranch(row.branchId)}
-                        className={cn(
-                          "flex w-full flex-col gap-1.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted",
-                          isSelected && "bg-muted",
-                        )}
-                      >
-                        <span className="flex items-center justify-between gap-3 text-sm">
-                          <span className="truncate font-medium">
-                            {branch ? `${branch.code} · ${branch.name}` : row.branchId}
-                          </span>
-                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                            EDC {row.edcActive} · LVM {row.lvmActive}
-                          </span>
-                        </span>
-                        <span className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
-                          <span className="h-full bg-primary" style={{ width: `${(row.edcActive / maxReach) * 100}%` }} />
-                          <span className="h-full bg-(--chart-2)" style={{ width: `${(row.lvmActive / maxReach) * 100}%` }} />
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+              mixTotal > 0 ? (
+                <ChartContainer config={mixConfig} className="mx-auto h-64 w-full">
+                  <PieChart accessibilityLayer>
+                    <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" />} />
+                    <Pie data={mixData} dataKey="value" nameKey="name" innerRadius={56} outerRadius={96} strokeWidth={2}>
+                      {mixData.map((item) => (
+                        <Cell key={item.name} fill={item.fill} />
+                      ))}
+                    </Pie>
+                    <ChartLegend content={<ChartLegendContent nameKey="name" />} />
+                  </PieChart>
+                </ChartContainer>
+              ) : (
+                <p className="flex h-64 items-center justify-center text-xs text-muted-foreground">
+                  Belum ada EDC atau LVM aktif di cabang ini.
+                </p>
+              )
             ) : (
-              <div className="flex flex-col gap-2">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <Skeleton key={index} className="h-10 w-full" />
-                ))}
-              </div>
+              <Skeleton className="mx-auto h-64 w-full" />
             )}
           </FramePanel>
         </Frame>
