@@ -6,6 +6,7 @@ import { SearchIcon } from "lucide-react"
 import { Badge } from "@/components/reui/badge"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
 import { BatchClosingPanel } from "@/components/pipeline/batch-closing-panel"
+import { PicSearchPicker } from "@/components/pipeline/pic-search-picker"
 import { PipelineTimeline } from "@/components/pipeline/pipeline-timeline"
 import { StageInspector } from "@/components/pipeline/stage-inspector"
 import { Button } from "@/components/ui/button"
@@ -27,17 +28,12 @@ export function PipelineTab() {
   const { pipeline, selectedBranchId } = useStore()
   const { branches, staff } = getCatalog()
   const [view, setView] = useState<"workflow" | "batch">("workflow")
-  const [branchId, setBranchId] = useState(selectedBranchId || "ALL")
+  const [branchOverride, setBranchOverride] = useState<string | null>(null)
+  const branchId = branchOverride ?? (selectedBranchId || "ALL")
   const [picNip, setPicNip] = useState("ALL")
   const [search, setSearch] = useState("")
   const [selectedId, setSelectedId] = useState<string | null>(pipeline[0]?.id ?? null)
   const [selectedStage, setSelectedStage] = useState<PipelineStage | null>(null)
-
-  useEffect(() => {
-    if (selectedBranchId) {
-      setBranchId(selectedBranchId)
-    }
-  }, [selectedBranchId])
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -74,7 +70,7 @@ export function PipelineTab() {
               className="h-8 pl-8 text-xs"
             />
           </div>
-          <Select value={branchId} onValueChange={setBranchId}>
+          <Select value={branchId} onValueChange={setBranchOverride}>
             <SelectTrigger className="h-8 w-56 text-xs">
               <SelectValue placeholder="Semua Cabang" />
             </SelectTrigger>
@@ -124,21 +120,7 @@ export function PipelineTab() {
               </SelectGroup>
             </SelectContent>
           </Select>
-          <Select value={picNip} onValueChange={setPicNip}>
-            <SelectTrigger className="h-8 w-44 text-xs">
-              <SelectValue placeholder="Pilih PIC" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="ALL">Semua PIC</SelectItem>
-                {staff.map((member) => (
-                  <SelectItem key={member.nip} value={member.nip}>
-                    {member.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          <PicSearchPicker staff={staff} value={picNip} onChange={setPicNip} />
         </div>
 
         <div className="flex items-center gap-1">
