@@ -212,7 +212,7 @@ export function OverviewTab() {
         />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid gap-4 xl:grid-cols-3">
         <Frame className="min-w-0">
           <FrameHeader>
             <FrameTitle>Komposisi EDC & LVM</FrameTitle>
@@ -287,66 +287,64 @@ export function OverviewTab() {
             )}
           </FramePanel>
         </Frame>
-      </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Frame className="min-w-0">
-          <FrameHeader>
-            <FrameTitle>Kumulatif Perolehan (Submissions)</FrameTitle>
-            <p className="text-xs text-muted-foreground">
-              {isAll ? "Seluruh 31 cabang Area 141" : `Khusus Cabang ${currentBranch?.name}`}
-            </p>
-          </FrameHeader>
-          <FramePanel>
-            {submissionsPerDay.length > 0 ? (
-              <ChartContainer config={trendConfig} className="h-64 w-full">
-                <AreaChart accessibilityLayer data={submissionsPerDay} margin={{ top: 12, right: 8, bottom: 0, left: 0 }}>
-                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                  <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} />
-                  <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                  <Area
-                    dataKey="submissions"
-                    type="monotone"
-                    fill="var(--color-submissions)"
-                    fillOpacity={0.1}
-                    stroke="var(--color-submissions)"
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ChartContainer>
-            ) : (
-              <div className="flex h-64 items-center justify-center text-xs text-muted-foreground">
-                Belum ada data perolehan untuk cabang ini.
-              </div>
-            )}
-          </FramePanel>
-        </Frame>
-
-        <Frame className="min-w-0">
-          <FrameHeader>
-            <FrameTitle>Komposisi Kategori Akuisisi</FrameTitle>
-            <p className="text-xs text-muted-foreground">{filteredSubmissions.length} pengajuan</p>
-          </FrameHeader>
-          <FramePanel className="flex flex-col gap-4">
-            {submissionsByType.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Belum ada data pengajuan.</p>
-            ) : (
-              submissionsByType.map(({ type, count }) => {
-                const share = filteredSubmissions.length > 0 ? Math.round((count / filteredSubmissions.length) * 100) : 0
-                return (
-                  <div key={type} className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <Badge variant="info-light">{TYPE_LABEL[type]}</Badge>
-                      <span className="text-sm font-medium tabular-nums">{count}</span>
-                    </div>
-                    <Progress value={share} aria-label={`${TYPE_LABEL[type]} share`} />
+      <Frame className="min-w-0">
+        <FrameHeader>
+          <FrameTitle>Komposisi Kategori Akuisisi</FrameTitle>
+          <p className="text-xs text-muted-foreground">{filteredSubmissions.length} pengajuan</p>
+        </FrameHeader>
+        <FramePanel className="flex flex-col gap-4">
+          {submissionsByType.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Belum ada data pengajuan.</p>
+          ) : (
+            submissionsByType.map(({ type, count }) => {
+              const share = filteredSubmissions.length > 0 ? Math.round((count / filteredSubmissions.length) * 100) : 0
+              return (
+                <div key={type} className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <Badge variant="info-light">{TYPE_LABEL[type]}</Badge>
+                    <span className="text-sm font-medium tabular-nums">{count}</span>
                   </div>
-                )
-              })
-            )}
-          </FramePanel>
-        </Frame>
+                  <Progress value={share} aria-label={`${TYPE_LABEL[type]} share`} />
+                </div>
+              )
+            })
+          )}
+        </FramePanel>
+      </Frame>
       </div>
+
+      <Frame className="min-w-0">
+        <FrameHeader>
+          <FrameTitle>Kumulatif Perolehan (Submissions)</FrameTitle>
+          <p className="text-xs text-muted-foreground">
+            {isAll ? "Seluruh 31 cabang Area 141" : `Khusus Cabang ${currentBranch?.name}`}
+          </p>
+        </FrameHeader>
+        <FramePanel>
+          {submissionsPerDay.length > 0 ? (
+            <ChartContainer config={trendConfig} className="h-80 w-full">
+              <AreaChart accessibilityLayer data={submissionsPerDay} margin={{ top: 12, right: 8, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                <Area
+                  dataKey="submissions"
+                  type="monotone"
+                  fill="var(--color-submissions)"
+                  fillOpacity={0.1}
+                  stroke="var(--color-submissions)"
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ChartContainer>
+          ) : (
+            <div className="flex h-64 items-center justify-center text-xs text-muted-foreground">
+              Belum ada data perolehan untuk cabang ini.
+            </div>
+          )}
+        </FramePanel>
+      </Frame>
 
       <Frame className="min-w-0">
         <FrameHeader>
