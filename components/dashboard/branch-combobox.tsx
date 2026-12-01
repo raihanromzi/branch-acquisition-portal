@@ -37,8 +37,6 @@ export function BranchCombobox() {
     [branches, selectedBranchId],
   )
 
-  const isAll = !selectedBranchId || selectedBranchId === "ALL"
-
   // Filter branches based on search query
   const filteredBranches = useMemo(() => {
     const term = query.trim().toLowerCase()
@@ -50,11 +48,6 @@ export function BranchCombobox() {
         b.class.toLowerCase().includes(term),
     )
   }, [branches, query])
-
-  const matchAllOption =
-    !query.trim() ||
-    "semua cabang".includes(query.toLowerCase()) ||
-    "area 141".includes(query.toLowerCase())
 
   function handleSelect(branchId: string) {
     setSelectedBranch(branchId)
@@ -138,28 +131,6 @@ export function BranchCombobox() {
 
           {/* Scrollable list */}
           <div className="mt-1.5 max-h-[260px] overflow-y-auto space-y-1 pr-1 scrollbar-thin">
-            {/* Opsi Semua Cabang */}
-            {matchAllOption ? (
-              <button
-                type="button"
-                onClick={() => handleSelect("ALL")}
-                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
-                  isAll
-                    ? "bg-primary/10 text-primary font-semibold"
-                    : "hover:bg-accent hover:text-accent-foreground text-foreground"
-                }`}
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <span>🏢</span>
-                  <div className="truncate">
-                    <p className="truncate text-xs font-semibold">Semua Cabang (Area 141)</p>
-                    <p className="text-[10px] text-muted-foreground">Konsolidasi 31 Cabang</p>
-                  </div>
-                </div>
-                {isAll ? <CheckIcon className="size-3.5 text-primary shrink-0" /> : null}
-              </button>
-            ) : null}
-
             {/* Grouped branches by Class (B.1 to B.4) */}
             {CLASS_GROUPS.map((grp) => {
               const groupBranches = filteredBranches.filter((b) => b.class === grp.class)
@@ -210,7 +181,7 @@ export function BranchCombobox() {
             })}
 
             {/* Empty state when no branch matches */}
-            {filteredBranches.length === 0 && !matchAllOption ? (
+            {filteredBranches.length === 0 ? (
               <div className="py-6 text-center text-muted-foreground">
                 <div className="mx-auto mb-2 flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                   <SearchIcon className="size-4" />
