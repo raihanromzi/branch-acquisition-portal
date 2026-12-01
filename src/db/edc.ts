@@ -5,8 +5,10 @@ import { haversineMeters } from "@/src/domain/edc-geo"
 import type {
   EdcMerchantDto,
   EdcSummary,
+  EdcSummaryRow,
   EdcVisitRecord,
   HealthStatus,
+  OperationalStatus,
   ProductType,
   RootCause,
 } from "@/src/types/edc"
@@ -97,21 +99,27 @@ function toDto(row: MerchantRow, refLat: number, refLng: number): EdcMerchantDto
   }
 }
 
+/** Derives the EDC record for a seed merchant. Shared by DB seeding and the no-DB fallback. */
+function seedEdcRecord(merchant: (typeof seedMerchants)[number]) {
+  const productType: ProductType = merchant.edcStatus === "QRIS_ONLY" ? "LIVIN_MERCHANT" : "EDC"
+  const status: OperationalStatus = merchant.edcStatus === "INACTIVE" ? "INACTIVE" : "ACTIVE"
+  const salesVolumePrevious = Math.round(merchant.monthlySales * 1.25)
+  const healthStatus = calculateHealth({
+    status,
+    salesVolumeCurrent: merchant.monthlySales,
+    salesVolumePrevious,
+    txCountCurrent: merchant.monthlyTransactions,
+  })
+  return { productType, status, salesVolumePrevious, healthStatus }
+}
+
 async function seedEdcMerchantsIfEmpty() {
   const sql = getDb()
   if (!sql) return
   const existing = await sql`SELECT id FROM edc_merchants LIMIT 1`
   if (existing.length > 0) return
   for (const merchant of seedMerchants) {
-    const productType: ProductType = merchant.edcStatus === "QRIS_ONLY" ? "LIVIN_MERCHANT" : "EDC"
-    const status = merchant.edcStatus === "INACTIVE" ? "INACTIVE" : "ACTIVE"
-    const salesVolumePrevious = Math.round(merchant.monthlySales * 1.25)
-    const healthStatus = calculateHealth({
-      status,
-      salesVolumeCurrent: merchant.monthlySales,
-      salesVolumePrevious,
-      txCountCurrent: merchant.monthlyTransactions,
-    })
+    const { productType, status, salesVolumePrevious, healthStatus } = seedEdcRecord(merchant)
     await sql`
       INSERT INTO edc_merchants (
         id, branch_id, cif, merchant_name, product_type, mid, tid, status,
@@ -181,6 +189,49 @@ export async function fetchEdcMerchants(filters: MerchantFilters): Promise<{ sum
     completedVisitsThisMonth: allRows.reduce((total, item) => total + Number(item.visitCount), 0),
   }
   return { summary, merchants }
+}
+
+/**
+ * All merchants reduced to dashboard fields. Without a database this reads the
+ * seed merchants through the same derivation as DB seeding, so the prototype
+ * still shows realistic numbers.
+ */
+export async function fetchEdcSummaryRows(): Promise<EdcSummaryRow[]> {
+  const sql = getDb()
+  if (!sql) {
+    return seedMerchants.map((merchant) => {
+      const record = seedEdcRecord(merchant)
+      return {
+        id: `EDC-${merchant.id}`,
+        branchId: merchant.branchId,
+        merchantName: merchant.storeName,
+        productType: record.productType,
+        status: record.status,
+        healthStatus: record.healthStatus,
+        salesVolumeCurrent: merchant.monthlySales,
+        salesVolumePrevious: record.salesVolumePrevious,
+      }
+    })
+  }
+
+  await ensureEdcTables()
+  await seedEdcMerchantsIfEmpty()
+  const rows = await sql`
+    SELECT id, branch_id AS "branchId", merchant_name AS "merchantName", product_type AS "productType",
+      status, health_status AS "healthStatus", sales_volume_current AS "salesVolumeCurrent",
+      sales_volume_previous AS "salesVolumePrevious"
+    FROM edc_merchants
+  `
+  return rows.map((row) => ({
+    id: String(row.id),
+    branchId: String(row.branchId),
+    merchantName: String(row.merchantName),
+    productType: row.productType as ProductType,
+    status: row.status as OperationalStatus,
+    healthStatus: row.healthStatus as HealthStatus,
+    salesVolumeCurrent: Number(row.salesVolumeCurrent),
+    salesVolumePrevious: Number(row.salesVolumePrevious),
+  }))
 }
 
 export async function fetchEdcVisits(merchantId: string): Promise<EdcVisitRecord[]> {

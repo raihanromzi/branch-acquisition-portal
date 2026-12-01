@@ -1,11 +1,12 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis } from "recharts"
 import { CalendarDaysIcon } from "lucide-react"
 
 import { TYPE_LABEL } from "@/components/intake/status"
-import { Badge, type BadgeProps } from "@/components/reui/badge"
+import { Badge } from "@/components/reui/badge"
+import { Alert, AlertDescription } from "@/components/reui/alert"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,14 +18,15 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { Progress } from "@/components/ui/progress"
+import { Skeleton } from "@/components/ui/skeleton"
 import { formatRupiah } from "@/src/domain/currency"
+import { ALL_SCOPE_ID, rankByReach, salesChangePercent } from "@/src/domain/dashboard-summary"
 import { STAGE_LABEL, STAGE_ORDER } from "@/src/domain/pipeline"
-import { getCatalog } from "@/src/data/store"
+import { getCatalog, setSelectedBranch } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
-import type { BranchKpi, PipelineCategory } from "@/src/types/entities"
-
-/** Target achievement at or above this share counts as on track. */
-const ON_TRACK_TARGET_PERCENT = 90
+import type { EdcDashboardSummary } from "@/src/types/edc"
+import type { PipelineCategory } from "@/src/types/entities"
+import { cn } from "@/lib/utils"
 
 const CATEGORIES: PipelineCategory[] = ["PAYROLL", "PRIORITY", "BUSINESS", "MERCHANT"]
 
@@ -39,26 +41,16 @@ const stageConfig = {
   MERCHANT: { label: "Merchant", color: "var(--chart-4)" },
 } satisfies ChartConfig
 
-
-function KpiTile({
-  label,
-  value,
-  note,
-  badge,
-}: {
-  label: string
-  value: string
-  note?: string
-  badge?: { label: string; variant: BadgeProps["variant"] }
-}) {
+function KpiTile({ label, value, note }: { label: string; value?: string; note?: string }) {
   return (
     <Frame>
       <FramePanel className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">{label}</p>
-        <div className="flex flex-wrap items-center gap-2">
+        {value === undefined ? (
+          <Skeleton className="h-8 w-24" />
+        ) : (
           <span className="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
-          {badge ? <Badge variant={badge.variant}>{badge.label}</Badge> : null}
-        </div>
+        )}
         {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
       </FramePanel>
     </Frame>
@@ -75,10 +67,42 @@ function formatDay(isoDay: string) {
 
 export function OverviewTab() {
   const { submissions, pipeline, selectedBranchId } = useStore()
-  const { branches, kpi } = getCatalog()
+  const { branches } = getCatalog()
 
-  const isAll = !selectedBranchId || selectedBranchId === "ALL"
+  const isAll = !selectedBranchId || selectedBranchId === ALL_SCOPE_ID
+  const scopeId = isAll ? ALL_SCOPE_ID : selectedBranchId
   const currentBranch = branches.find((b) => b.id === selectedBranchId)
+  const branchById = useMemo(() => new Map(branches.map((b) => [b.id, b])), [branches])
+
+  const [summary, setSummary] = useState<EdcDashboardSummary | null>(null)
+  const [summaryError, setSummaryError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetch(`/api/edc/summary?branchId=${encodeURIComponent(scopeId)}`)
+      .then(async (response) => {
+        const body = (await response.json()) as EdcDashboardSummary & { error?: string }
+        if (!response.ok) throw new Error(body.error ?? "Gagal memuat ringkasan EDC.")
+        return body
+      })
+      .then((body) => {
+        if (cancelled) return
+        setSummary(body)
+        setSummaryError(null)
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setSummaryError(error instanceof Error ? error.message : "Gagal memuat ringkasan EDC.")
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [scopeId])
+
+  // Ignore a summary left over from the previous scope while the new one loads.
+  const current = summary?.scopeId === scopeId ? summary : null
+  const rankedBranches = useMemo(() => (current ? rankByReach(current.branches) : []), [current])
+  const maxReach = Math.max(1, ...rankedBranches.map((row) => row.edcActive + row.lvmActive))
 
   // Submissions filtered by branch
   const filteredSubmissions = useMemo(
@@ -91,32 +115,6 @@ export function OverviewTab() {
     () => (isAll ? pipeline : pipeline.filter((item) => item.branchId === selectedBranchId)),
     [pipeline, isAll, selectedBranchId],
   )
-
-  // KPI for current branch or aggregate Area 141
-  const effectiveKpi = useMemo<BranchKpi>(() => {
-    if (!isAll && selectedBranchId) {
-      const match = kpi.find((row) => row.branchId === selectedBranchId)
-      if (match) return match
-    }
-    // Aggregate Area 141 across all 31 branches
-    const totalSavings = kpi.reduce((acc, row) => acc + row.savingsPortfolio, 0)
-    const totalWholesale = kpi.reduce((acc, row) => acc + row.wholesaleUnits, 0)
-    const avgGrowth = Number((kpi.reduce((acc, row) => acc + row.merchantGrowthPercent, 0) / (kpi.length || 1)).toFixed(1))
-    const totalLivin = kpi.reduce((acc, row) => acc + row.livinMerchantActivity, 0)
-    const avgEdc = Number((kpi.reduce((acc, row) => acc + row.edcPenetrationPercent, 0) / (kpi.length || 1)).toFixed(1))
-    const avgTarget = Math.round(kpi.reduce((acc, row) => acc + row.targetAchievementPercent, 0) / (kpi.length || 1))
-
-    return {
-      branchId: "ALL",
-      period: "2026-11",
-      wholesaleUnits: totalWholesale,
-      savingsPortfolio: totalSavings,
-      merchantGrowthPercent: avgGrowth,
-      livinMerchantActivity: totalLivin,
-      edcPenetrationPercent: avgEdc,
-      targetAchievementPercent: avgTarget,
-    }
-  }, [isAll, selectedBranchId, kpi])
 
   const submissionsByType = useMemo(
     () =>
@@ -151,6 +149,11 @@ export function OverviewTab() {
     })
   }, [filteredPipeline])
 
+  const scopeName = isAll ? "Area 141" : `${currentBranch?.code} · ${currentBranch?.name}`
+  const salesChange = current
+    ? salesChangePercent(current.totals.salesVolumeCurrent, current.totals.salesVolumePrevious)
+    : 0
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -160,7 +163,7 @@ export function OverviewTab() {
               ? "🏢 Konsolidasi Area 141 Surabaya Gentengkali (31 Cabang)"
               : `🏢 ${currentBranch?.code} - ${currentBranch?.name} (${currentBranch?.class})`}
           </p>
-          <p className="text-xs text-muted-foreground">Periode Real-time {effectiveKpi.period} · Monitoring DPK & Pipeline</p>
+          <p className="text-xs text-muted-foreground">Ringkasan EDC & LVM · Pipeline · Pengajuan</p>
         </div>
         <Button type="button" variant="outline" size="sm">
           <CalendarDaysIcon data-icon="inline-start" />
@@ -168,31 +171,144 @@ export function OverviewTab() {
         </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {summaryError ? (
+        <Alert variant="destructive">
+          <AlertDescription>{summaryError}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <KpiTile
-          label={isAll ? "Total Portofolio DPK Area 141" : "Portofolio Tabungan & DPK"}
-          value={formatRupiah(effectiveKpi.savingsPortfolio)}
-          badge={
-            effectiveKpi.targetAchievementPercent >= ON_TRACK_TARGET_PERCENT
-              ? { label: `${effectiveKpi.targetAchievementPercent}% on track`, variant: "success-light" }
-              : { label: `${effectiveKpi.targetAchievementPercent}% of target`, variant: "warning-light" }
-          }
+          label="Total EDC aktif"
+          value={current ? String(current.totals.edcActive) : undefined}
+          note={current ? `${current.totals.edcInactive} tidak aktif` : undefined}
         />
         <KpiTile
-          label="Pertumbuhan Merchant (LVM)"
-          value={`${effectiveKpi.merchantGrowthPercent}%`}
-          note={`${effectiveKpi.livinMerchantActivity} merchant Livin' aktif`}
+          label="Total LVM aktif"
+          value={current ? String(current.totals.lvmActive) : undefined}
+          note={current ? `${current.totals.lvmInactive} tidak aktif` : undefined}
         />
         <KpiTile
-          label="Penetrasi Mesin EDC"
-          value={`${effectiveKpi.edcPenetrationPercent}%`}
-          note={`${effectiveKpi.wholesaleUnits} unit Wholesale CB`}
+          label="Merchant bermasalah"
+          value={current ? String(current.totals.redCount) : undefined}
+          note={current ? `${current.totals.yellowCount} perlu dipantau` : undefined}
+        />
+        <KpiTile
+          label="Volume penjualan bulanan"
+          value={current ? formatRupiah(current.totals.salesVolumeCurrent) : undefined}
+          note={current ? `${salesChange > 0 ? "+" : ""}${salesChange}% vs periode sebelumnya` : undefined}
         />
         <KpiTile
           label="Total data masuk"
           value={String(filteredSubmissions.length)}
           note="Pengajuan tersimpan di database"
         />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <Frame className="min-w-0">
+          <FrameHeader>
+            <FrameTitle>Perbandingan EDC & LVM per Cabang</FrameTitle>
+            <p className="text-xs text-muted-foreground">
+              Diurutkan dari jumlah EDC + LVM aktif. Klik cabang untuk memilihnya.
+            </p>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-primary" aria-hidden />
+                EDC
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm bg-(--chart-2)" aria-hidden />
+                LVM
+              </span>
+            </div>
+          </FrameHeader>
+          <FramePanel className="max-h-[520px] overflow-y-auto p-2">
+            {current ? (
+              <ul className="flex flex-col">
+                {rankedBranches.map((row) => {
+                  const branch = branchById.get(row.branchId)
+                  const isSelected = row.branchId === selectedBranchId
+                  return (
+                    <li key={row.branchId}>
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedBranch(row.branchId)}
+                        className={cn(
+                          "flex w-full flex-col gap-1.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted",
+                          isSelected && "bg-muted",
+                        )}
+                      >
+                        <span className="flex items-center justify-between gap-3 text-sm">
+                          <span className="truncate font-medium">
+                            {branch ? `${branch.code} · ${branch.name}` : row.branchId}
+                          </span>
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                            EDC {row.edcActive} · LVM {row.lvmActive}
+                          </span>
+                        </span>
+                        <span className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+                          <span className="h-full bg-primary" style={{ width: `${(row.edcActive / maxReach) * 100}%` }} />
+                          <span className="h-full bg-(--chart-2)" style={{ width: `${(row.lvmActive / maxReach) * 100}%` }} />
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {Array.from({ length: 6 }, (_, index) => (
+                  <Skeleton key={index} className="h-10 w-full" />
+                ))}
+              </div>
+            )}
+          </FramePanel>
+        </Frame>
+
+        <Frame className="min-w-0">
+          <FrameHeader>
+            <FrameTitle>Merchant Bermasalah</FrameTitle>
+            <p className="text-xs text-muted-foreground">
+              {scopeName} · status EDC merah, penjualan terendah
+            </p>
+          </FrameHeader>
+          <FramePanel>
+            {current ? (
+              current.problems.length > 0 ? (
+                <ul className="flex flex-col divide-y">
+                  {current.problems.map((merchant) => {
+                    const drop = merchant.dropPercentage
+                    return (
+                      <li key={merchant.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                          <p className="truncate text-sm font-medium">{merchant.merchantName}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {branchById.get(merchant.branchId)?.name ?? merchant.branchId} ·{" "}
+                            {formatRupiah(merchant.salesVolumeCurrent)}
+                          </p>
+                        </div>
+                        <Badge variant="destructive-light" className="shrink-0 tabular-nums">
+                          {drop > 0 ? "-" : "+"}
+                          {Math.abs(drop)}%
+                        </Badge>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">Tidak ada merchant bermasalah di cakupan ini.</p>
+              )
+            ) : (
+              <div className="flex flex-col gap-3">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            )}
+          </FramePanel>
+        </Frame>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">

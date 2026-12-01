@@ -60,6 +60,48 @@ export interface EdcVisitRecord {
   createdAt?: string
 }
 
+/** One merchant reduced to the fields the dashboard summary needs. */
+export interface EdcSummaryRow {
+  id: string
+  branchId: string
+  merchantName: string
+  productType: ProductType
+  status: OperationalStatus
+  healthStatus: HealthStatus
+  salesVolumeCurrent: number
+  salesVolumePrevious: number
+}
+
+/** EDC and LVM counts for one branch. Sales totals cover active merchants only. */
+export interface EdcBranchSummary {
+  branchId: string
+  edcActive: number
+  edcInactive: number
+  lvmActive: number
+  lvmInactive: number
+  redCount: number
+  yellowCount: number
+  salesVolumeCurrent: number
+  salesVolumePrevious: number
+}
+
+export interface EdcProblemMerchant {
+  id: string
+  branchId: string
+  merchantName: string
+  salesVolumeCurrent: number
+  salesVolumePrevious: number
+  dropPercentage: number
+}
+
+export interface EdcDashboardSummary {
+  /** "ALL" for the Area 141 consolidation, otherwise a branch id. */
+  scopeId: string
+  totals: EdcBranchSummary
+  branches: EdcBranchSummary[]
+  problems: EdcProblemMerchant[]
+}
+
 export interface EdcBranchConfig {
   id: string
   branchName: string
