@@ -1,40 +1,47 @@
 {
-  "version": 2,
   "skills": {
     "design": {
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "commit": "281e4537afb11333ac9947783779aaf314ebfbf2",
-      "sourceType": "github",
+      "computedHash": "b0500382bb6aa23e200d20f4aa7e8ffc4bc0831b56615e174ab0a54b3f3d3e46",
       "skillPath": ".claude/skills/design/SKILL.md",
-      "computedHash": "b0500382bb6aa23e200d20f4aa7e8ffc4bc0831b56615e174ab0a54b3f3d3e46"
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
     },
     "migrate-radix-to-base": {
-      "source": "shadcn/ui",
       "commit": "055aa6b7837b1808456a24beb4c97a677864aa82",
-      "sourceType": "github",
+      "computedHash": "7644de21e9aa533904def58c30f809ae6574c3cabc6396ab8b03dee751e8ffbe",
       "skillPath": "skills/migrate-radix-to-base/SKILL.md",
-      "computedHash": "7644de21e9aa533904def58c30f809ae6574c3cabc6396ab8b03dee751e8ffbe"
+      "source": "shadcn/ui",
+      "sourceType": "github"
+    },
+    "ponytail": {
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
+      "skillPath": "skills/ponytail/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "shadcn": {
-      "source": "shadcn/ui",
       "commit": "055aa6b7837b1808456a24beb4c97a677864aa82",
-      "sourceType": "github",
+      "computedHash": "388962d16c7a4f13aaeee0d8f128e50a87df8553d42ef7988c39c0e1c74a40e8",
       "skillPath": "skills/shadcn/SKILL.md",
-      "computedHash": "388962d16c7a4f13aaeee0d8f128e50a87df8553d42ef7988c39c0e1c74a40e8"
+      "source": "shadcn/ui",
+      "sourceType": "github"
     },
     "ui-styling": {
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "commit": "281e4537afb11333ac9947783779aaf314ebfbf2",
-      "sourceType": "github",
+      "computedHash": "a598d8ad69832a394d4040e4c94e4b9c7b8daf2b1fdca050929058f7b70bc816",
       "skillPath": ".claude/skills/ui-styling/SKILL.md",
-      "computedHash": "a598d8ad69832a394d4040e4c94e4b9c7b8daf2b1fdca050929058f7b70bc816"
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
     },
     "ui-ux-pro-max": {
-      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "commit": "281e4537afb11333ac9947783779aaf314ebfbf2",
-      "sourceType": "github",
+      "computedHash": "d140f58b44b7dced02b0772db01f801990b4416a29410ef4ce1f48e266f62f99",
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
-      "computedHash": "d140f58b44b7dced02b0772db01f801990b4416a29410ef4ce1f48e266f62f99"
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
