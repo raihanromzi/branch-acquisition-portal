@@ -122,10 +122,21 @@ function findColumn(headers: string[], candidates: string[]): number {
   return -1
 }
 
-function parsePotential(value: unknown): number | null {
-  if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? Math.round(value) : null
-  const digits = cellText(value).replace(/[^\d]/g, "")
-  return digits === "" ? null : Number(digits)
+/** Above this, a value is a data-entry error (for example digits run together). Keeps it inside the BIGINT column. */
+export const MAX_POTENTIAL_VALUE = 1_000_000_000_000_000
+
+/** Parses Rupiah potential. `invalid` is true when the cell has a value that is out of range. */
+export function parsePotential(value: unknown): { value: number | null; invalid: boolean } {
+  let parsed: number | null
+  if (typeof value === "number") {
+    parsed = Number.isFinite(value) && value >= 0 ? Math.round(value) : null
+  } else {
+    const digits = cellText(value).replace(/[^\d]/g, "")
+    parsed = digits === "" ? null : Number(digits)
+  }
+  if (parsed === null) return { value: null, invalid: false }
+  if (parsed > MAX_POTENTIAL_VALUE) return { value: null, invalid: true }
+  return { value: parsed, invalid: false }
 }
 
 function parseAccount(value: unknown): string | null {
@@ -154,6 +165,7 @@ export function mapImportWorkbook(sheets: ImportSheet[], knownBranchIds: Readonl
   }
   if (!result.period) result.warnings.push(`Tanggal periode (Start Date dan End Date) tidak ditemukan di sheet ${SUMMARY_SHEET}.`)
 
+  let invalidPotential = 0
   for (const sheet of sheets) {
     const headerIndex = sheet.rows
       .slice(0, HEADER_SCAN_ROWS)
@@ -195,6 +207,8 @@ export function mapImportWorkbook(sheets: ImportSheet[], knownBranchIds: Readonl
       if (status === "DECLINED" && !reason) {
         return result.skipped.push({ sheet: sheet.name, row: rowNumber, reason: "Status Decline tanpa alasan tidak berminat" })
       }
+      const potential = potentialCol >= 0 ? parsePotential(row[potentialCol]) : { value: null, invalid: false }
+      if (potential.invalid) invalidPotential += 1
       result.pipelines.push({
         sheet: sheet.name,
         row: rowNumber,
@@ -202,13 +216,16 @@ export function mapImportWorkbook(sheets: ImportSheet[], knownBranchIds: Readonl
         branchId: branchCode,
         customerName,
         accountNumber: accountCol >= 0 ? parseAccount(row[accountCol]) : null,
-        potentialValue: potentialCol >= 0 ? parsePotential(row[potentialCol]) : null,
+        potentialValue: potential.value,
         status,
         reasonNotInterested: status === "DECLINED" ? reason : null,
       })
       count += 1
     })
     result.importedSheets.push({ name: sheet.name, count })
+  }
+  if (invalidPotential > 0) {
+    result.warnings.push(`${invalidPotential} baris memiliki nilai potensi di luar batas dan dikosongkan.`)
   }
   return result
 }
