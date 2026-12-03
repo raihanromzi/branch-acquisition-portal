@@ -248,6 +248,17 @@ export async function updatePipelineFields(id: string, input: PipelineUpdateInpu
   `
 }
 
+/** Deletes one visit of a pipeline. Returns whether it existed and the photo URL to remove from storage. */
+export async function deleteVisit(pipelineId: string, visitId: string): Promise<{ found: boolean; photoUrl: string | null }> {
+  const sql = getDb()
+  if (!sql) throw new Error("Database belum dikonfigurasi")
+  const rows = (await sql`
+    DELETE FROM pipeline_visits WHERE id = ${visitId} AND pipeline_id = ${pipelineId} RETURNING photo_url
+  `) as { photo_url: string | null }[]
+  const [row] = rows
+  return row ? { found: true, photoUrl: row.photo_url } : { found: false, photoUrl: null }
+}
+
 /** Records a visit and sets the pipeline's current cycle in one transaction. */
 export async function addVisit(
   pipelineId: string,

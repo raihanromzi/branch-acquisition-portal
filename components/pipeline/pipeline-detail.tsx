@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { CheckIcon, ImageIcon, PlusIcon } from "lucide-react"
+import { CheckIcon, ImageIcon, PlusIcon, Trash2Icon } from "lucide-react"
 
 import { STATUS_BADGE_VARIANT } from "@/components/pipeline/status"
 import { PipelineEditDialog } from "@/components/pipeline/pipeline-edit-dialog"
@@ -10,7 +10,7 @@ import { Badge } from "@/components/reui/badge"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { updatePipelineRequest } from "@/src/data/pipeline-client"
+import { deleteVisitRequest, updatePipelineRequest } from "@/src/data/pipeline-client"
 import { formatRupiah } from "@/src/domain/currency"
 import { PIPELINE_STATUS_LABEL } from "@/src/domain/pipeline"
 import { PIPELINE_STATUSES, type BranchPipeline, type PipelineStatus } from "@/src/types/entities"
@@ -45,6 +45,16 @@ export function PipelineDetail({ pipeline, actorNip, canEdit, branchName, staffN
     setBusy(false)
     if (!result.ok) return setError(result.error)
     setDeclineDraft(null)
+    onChanged()
+  }
+
+  async function removeVisit(visitId: string) {
+    if (!window.confirm("Hapus kunjungan ini beserta foto buktinya? Tindakan ini tidak dapat dibatalkan.")) return
+    setBusy(true)
+    setError(null)
+    const result = await deleteVisitRequest(pipeline.id, visitId, actorNip)
+    setBusy(false)
+    if (!result.ok) return setError(result.error)
     onChanged()
   }
 
@@ -180,14 +190,22 @@ export function PipelineDetail({ pipeline, actorNip, canEdit, branchName, staffN
                   {visit.visitDate} · {staffNames[visit.visitorNip] ?? visit.visitorNip}
                 </p>
               </div>
-              {visit.photoUrl ? (
-                <a href={visit.photoUrl} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 text-xs text-primary underline-offset-4 hover:underline">
-                  <ImageIcon className="size-3.5" />
-                  Lihat bukti foto
-                </a>
-              ) : (
-                <span className="text-xs text-muted-foreground">Tanpa foto</span>
-              )}
+              <div className="flex shrink-0 items-center gap-3">
+                {visit.photoUrl ? (
+                  <a href={visit.photoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs text-primary underline-offset-4 hover:underline">
+                    <ImageIcon className="size-3.5" />
+                    Lihat bukti foto
+                  </a>
+                ) : (
+                  <span className="text-xs text-muted-foreground">Tanpa foto</span>
+                )}
+                {canEdit ? (
+                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => removeVisit(visit.id)} aria-label="Hapus kunjungan">
+                    <Trash2Icon className="size-3.5" />
+                    Hapus
+                  </Button>
+                ) : null}
+              </div>
             </div>
           ))}
         </FramePanel>

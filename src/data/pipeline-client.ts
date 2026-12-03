@@ -75,3 +75,13 @@ export async function addVisitRequest(id: string, form: FormData): Promise<ApiRe
   const response = await fetch(`/api/pipelines/${id}/visits`, { method: "POST", body: form })
   return readResult(response)
 }
+
+/** Deletes one visit and its photo. */
+export async function deleteVisitRequest(pipelineId: string, visitId: string, actorNip: string): Promise<ApiResult> {
+  const response = await fetch(`/api/pipelines/${pipelineId}/visits/${visitId}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ actorNip }),
+  })
+  return readResult(response)
+}

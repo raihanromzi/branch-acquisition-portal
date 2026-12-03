@@ -1,4 +1,4 @@
-import { put } from "@vercel/blob"
+import { del, put } from "@vercel/blob"
 
 /** Uploads a visit photo to Vercel Blob. Throws when the Blob store is not connected. */
 export async function uploadVisitPhoto(pipelineId: string, file: File): Promise<string> {
@@ -11,6 +11,13 @@ export async function uploadVisitPhoto(pipelineId: string, file: File): Promise<
     contentType: file.type,
   })
   return blob.url
+}
+
+/** Removes a visit photo from Vercel Blob. Does nothing when the URL is missing. */
+export async function deleteVisitPhoto(photoUrl: string | null): Promise<void> {
+  if (!photoUrl) return
+  if (!process.env.BLOB_READ_WRITE_TOKEN) throw new PhotoStorageNotConfiguredError()
+  await del(photoUrl)
 }
 
 export class PhotoStorageNotConfiguredError extends Error {
