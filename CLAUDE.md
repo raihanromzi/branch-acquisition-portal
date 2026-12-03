@@ -29,6 +29,12 @@ If a request conflicts with the constitution, stop and say so. Do not work aroun
 this file and the constitution win. For example, the implement workflow's test-first steps do not
 apply: this project has no tests (Principle III).
 
+## Working style
+
+- **Apply `/ponytail` to every prompt.** Load the `ponytail` skill (default `full` level) on every
+  coding task: writing, fixing, refactoring, reviewing, or choosing dependencies. Make the smallest
+  change that fully solves the task, and keep the reply short enough to read in one pass.
+
 ## Stack
 
 - Next.js (App Router), React, TypeScript in strict mode
