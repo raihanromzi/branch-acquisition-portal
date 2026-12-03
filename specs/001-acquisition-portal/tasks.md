@@ -185,6 +185,27 @@ exported workbook has three named sheets with the columns in `contracts/exports.
 
 ---
 
+## Phase 9: Amendment A2 - Pipeline revamp, Excel-import model (spec.md A2)
+
+**Goal**: Pipelines come only from the HQ Excel import. Kacab and staff record visits, cycles, and
+photos. Dashboard metrics and HQ-layout export.
+
+**Gate**: Tasks marked (blocked) wait for spec.md A2 open items 1 to 5. Tasks without that mark can
+start now.
+
+- [ ] T066 Replace the pipeline source enum with the HQ category list and remove the follow-up text field in `src/types/entities.ts`; visit photo becomes required per spec.md A2
+- [ ] T067 [P] Replace pipeline validation and permission rules in `src/domain/pipeline.ts`: Kacab and staff may update, nobody creates manually, reason required on Decline, photo required per visit
+- [ ] T068 [P] Implement pure import rules in `src/domain/pipeline-import.ts`: map HQ workbook rows to pipelines and validate them; add the file path to `plan.md` before creating it
+- [ ] T069 Add store actions `importPeriod` (replace all pipelines and visits for the period), `addVisit`, and `updateCycle` in `src/data/store.ts`; remove manual create (spec.md A2)
+- [ ] T070 Build the Excel import dialog with a re-import warning in `components/pipeline/pipeline-import-dialog.tsx` (blocked: open item 2, period definition)
+- [ ] T071 Update the pipeline list and detail in `components/pipeline/pipeline-list.tsx` and `components/pipeline/pipeline-detail.tsx`: category dropdown, cycle dropdown, visit form with required photo, no creator-only gating
+- [ ] T072 Build the per-branch metrics panel in `components/pipeline/pipeline-metrics.tsx`: Total pipeline, Total activity, %FU, Berminat, Tidak Berminat, Belum FU, computed by a pure function in `src/domain/pipeline.ts` (blocked: open item 5, metric mapping)
+- [ ] T073 Rewrite the pipeline export in `src/exports/pipeline-export.ts` to the HQ workbook layout (blocked: open item 4, column map)
+- [ ] T074 Replace pipeline seed data in `src/data/seed/pipeline.ts` with sample pipelines in the A2 shape, plus sample HQ category names
+- [ ] T075 Decide with the product owner whether the A1 task list and batch closing stay or are removed (blocked: open item 1); then update `components/pipeline/batch-closing-panel.tsx`, `src/domain/pipeline.ts`, and `src/data/store.ts` accordingly
+
+---
+
 ## Final Phase: Polish & Cross-Cutting Concerns
 
 **Purpose**: Static checks, manual scenario validation, and constitution compliance.

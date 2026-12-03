@@ -353,3 +353,67 @@ submissions. Requires constitution amendment 1.2.0.
 **Seed data.** Existing pipeline seed data is replaced by a small set of sample pipelines in the new
 shape, inserted into the database when it is empty.
 
+## Amendment A2: Pipeline revamp, Excel-import model (2026-12-03)
+
+Supersedes the creation, field, visit log, visibility, export, and seed parts of A1. A1 status cycle,
+storage, and the task list are kept unless marked open below. Approved by the product owner in the
+grilling session of 2026-12-03.
+
+**Concept.** A pipeline is a prospect (nasabah) that HQ assigns to a branch through an Excel workbook.
+The branch works the prospect and records each follow-up in the web app instead of WhatsApp. Area
+monitors progress from the dashboard, and the data returns to Excel in HQ's template layout.
+
+**Creation (replaces A1 "any branch user can create").** Pipelines enter the system only through the
+Excel import. The dashboard has no manual create action. Each imported row becomes one pipeline with a
+category from the HQ category list (the Excel sheet names, for example Mitra KSM, CB, and CBC58
+(Largecom)).
+
+**Import.** HQ (an admin) uploads the period's Excel workbook once per period. Re-importing a period
+replaces all pipelines and visit logs for that period, so branch updates recorded for that period are
+removed. The product owner accepted this knowingly. The UI must show a clear warning before a
+re-import.
+
+**Source (replaces A1 fixed source list).** The pipeline source is the HQ category. The old values
+(Referral, Cold call, Walk-in branch, Existing customer) are removed.
+
+**Pipeline fields.** Customer name (required), category (required, set by import), account number
+(optional, digits only), potential value in Rupiah (optional), status (required, one of the four
+cycles), reason not interested (required when status is Decline), and branch. Creator NIP is kept for
+audit only.
+
+**Status cycle.** Unchanged from A1: Visit/Call Solutioning, On Progress, Won Deal, Decline. Setting
+Decline requires a reason. Moving out of a terminal status is an open item (see below).
+
+**Visit log (replaces A1 visit log).** Each visit records a date, the cycle selected at that visit,
+and one photo. A photo is required for every visit. The free-text follow-up field is removed. The
+cycle dropdown replaces it. Photos are stored in Vercel Blob.
+
+**Permissions (replaces A1 creator-only rule).** Kepala Cabang (Kacab) and branch staff can update any
+pipeline in their branch: status, visit logs, and photos. Branch staff cannot create or delete
+pipelines. This prototype has no sign-in, so the acting user and role are chosen in the UI. The role
+rule is enforced by that choice, not by authentication.
+
+**Dashboard metrics (new).** Per branch, computed from pipelines and visit logs:
+- Total pipeline (count of imported pipelines)
+- Total activity (visits recorded)
+- %FU (share of pipelines with at least one visit)
+- Berminat (interested: status On Progress or Won Deal)
+- Tidak Berminat (not interested: status Decline)
+- Belum FU (no follow-up yet: no visit recorded)
+
+Berminat and Tidak Berminat definitions follow the cycle mapping above. HQ must confirm this mapping
+before release.
+
+**Export (replaces A1 export).** Excel export mirrors HQ's workbook layout, so the output can return
+to HQ's template: the Detail Pipeline columns (Kode Cabang, Cabang, Total Pipeline, Total Activity,
+%FU, Berminat, Tidak Berminat, Belum FU) and per-category data. The exact column map comes from the HQ
+workbook (open item).
+
+**Open items (not decided in the grilling session; must be settled before tasks are built):**
+1. Keep or drop the A1 per-pipeline task list and the batch "Mark Visit Done" closing. The grilling
+   did not cover either, and the Excel-based flow has no task list.
+2. Definition of "period" for re-import (calendar month, quarter, or custom date range).
+3. Whether a Won Deal or Decline pipeline can be reopened and by whom.
+4. Exact HQ workbook column map for the export.
+5. Whether the Berminat and Tidak Berminat mapping in the metrics is confirmed by HQ.
+
