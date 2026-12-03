@@ -192,16 +192,16 @@ photos. Dashboard metrics and HQ-layout export.
 
 **Gate**: All A2 open items are settled (2026-12-03). No task is blocked.
 
-- [ ] T066 Replace the pipeline source enum with the HQ category list and remove the follow-up text field in `src/types/entities.ts`; visit photo becomes required per spec.md A2
-- [ ] T067 [P] Replace pipeline validation and permission rules in `src/domain/pipeline.ts`: Kacab and staff may update, nobody creates manually, reason required on Decline, photo required per visit
-- [ ] T068 [P] Implement pure import rules in `src/domain/pipeline-import.ts`: map HQ workbook rows to pipelines and validate them; add the file path to `plan.md` before creating it
-- [ ] T069 Add store actions `importPeriod` (replace all pipelines and visits for the period), `addVisit`, and `updateCycle` in `src/data/store.ts`; remove manual create (spec.md A2)
-- [ ] T070 Build the Excel import dialog with a re-import warning in `components/pipeline/pipeline-import-dialog.tsx`; the period is the Start Date and End Date range in the workbook
-- [ ] T071 Update the pipeline list and detail in `components/pipeline/pipeline-list.tsx` and `components/pipeline/pipeline-detail.tsx`: category dropdown, cycle dropdown, visit form with required photo, no creator-only gating
-- [ ] T072 Build the per-branch metrics panel in `components/pipeline/pipeline-metrics.tsx`: Total pipeline, Total activity, %FU, Berminat (On Progress or Won Deal), Tidak Berminat (Decline), Belum FU, computed by a pure function in `src/domain/pipeline.ts`
-- [ ] T073 Rewrite the pipeline export in `src/exports/pipeline-export.ts`: a Detail Pipeline summary sheet, then one sheet per HQ category (exports.md Sheets 2 and 2b)
-- [ ] T074 Replace pipeline seed data in `src/data/seed/pipeline.ts` with sample pipelines in the A2 shape, plus sample HQ category names
-- [ ] T075 Remove the batch closing panel `components/pipeline/batch-closing-panel.tsx` and the task list from `src/domain/pipeline.ts` and `src/data/store.ts` (spec A2: dropped)
+- [X] T066 Replace the pipeline source enum with the HQ category list and remove the follow-up text field in `src/types/entities.ts`; visit photo becomes required per spec.md A2
+- [X] T067 [P] Replace pipeline validation and permission rules in `src/domain/pipeline.ts`: Kacab and staff may update, nobody creates manually, reason required on Decline, photo required per visit
+- [X] T068 [P] Implement pure import rules in `src/domain/pipeline-import.ts`: map HQ workbook rows to pipelines and validate them; add the file path to `plan.md` before creating it
+- [X] T069 Add store actions `importPeriod` (replace all pipelines and visits for the period), `addVisit`, and `updateCycle` in `src/data/store.ts`; remove manual create (spec.md A2)
+- [X] T070 Build the Excel import dialog with a re-import warning in `components/pipeline/pipeline-import-dialog.tsx`; the period is the Start Date and End Date range in the workbook
+- [X] T071 Update the pipeline list and detail in `components/pipeline/pipeline-list.tsx` and `components/pipeline/pipeline-detail.tsx`: category dropdown, cycle dropdown, visit form with required photo, no creator-only gating
+- [X] T072 Build the per-branch metrics panel in `components/pipeline/pipeline-metrics.tsx`: Total pipeline, Total activity, %FU, Berminat (On Progress or Won Deal), Tidak Berminat (Decline), Belum FU, computed by a pure function in `src/domain/pipeline.ts`
+- [X] T073 Rewrite the pipeline export in `src/exports/pipeline-export.ts`: a Detail Pipeline summary sheet, then one sheet per HQ category (exports.md Sheets 2 and 2b)
+- [X] T074 Replace pipeline seed data in `src/data/seed/pipeline.ts` with sample pipelines in the A2 shape, plus sample HQ category names
+- [X] T075 Remove the batch closing panel `components/pipeline/batch-closing-panel.tsx` and the task list from `src/domain/pipeline.ts` and `src/data/store.ts` (spec A2: dropped)
 
 ---
 

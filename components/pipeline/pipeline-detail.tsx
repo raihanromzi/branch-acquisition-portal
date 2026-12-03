@@ -1,85 +1,47 @@
 "use client"
 
 import { useState } from "react"
-import { CheckIcon, ImageIcon, PlusIcon, Trash2Icon } from "lucide-react"
+import { CheckIcon, ImageIcon, PlusIcon } from "lucide-react"
 
 import { STATUS_BADGE_VARIANT } from "@/components/pipeline/status"
+import { PipelineEditDialog } from "@/components/pipeline/pipeline-edit-dialog"
 import { VisitFormDialog } from "@/components/pipeline/visit-form-dialog"
-import { PipelineFormDialog } from "@/components/pipeline/pipeline-form-dialog"
 import { Badge } from "@/components/reui/badge"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import {
-  addTaskRequest,
-  deletePipelineRequest,
-  setTaskDoneRequest,
-  updatePipelineRequest,
-} from "@/src/data/pipeline-client"
+import { updatePipelineRequest } from "@/src/data/pipeline-client"
 import { formatRupiah } from "@/src/domain/currency"
-import {
-  PIPELINE_SOURCE_LABEL,
-  PIPELINE_STATUS_LABEL,
-  TERMINAL_PIPELINE_STATUSES,
-  canEditPipeline,
-  validateTaskTitle,
-} from "@/src/domain/pipeline"
+import { PIPELINE_STATUS_LABEL } from "@/src/domain/pipeline"
 import { PIPELINE_STATUSES, type BranchPipeline, type PipelineStatus } from "@/src/types/entities"
 
 interface PipelineDetailProps {
   pipeline: BranchPipeline
   actorNip: string
+  canEdit: boolean
   branchName: string
   staffNames: Record<string, string>
   onChanged: () => void
-  onDeleted: () => void
 }
 
-function payloadFrom(pipeline: BranchPipeline, actorNip: string, overrides: Partial<Record<string, unknown>> = {}) {
-  return {
-    actorNip,
-    customerName: pipeline.customerName,
-    source: pipeline.source,
-    status: pipeline.status,
-    potentialValue: pipeline.potentialValue ?? "",
-    accountNumber: pipeline.accountNumber ?? "",
-    reasonNotInterested: pipeline.reasonNotInterested ?? "",
-    nextVisitDate: pipeline.nextVisitDate ?? "",
-    ...overrides,
-  }
-}
-
-export function PipelineDetail({ pipeline, actorNip, branchName, staffNames, onChanged, onDeleted }: PipelineDetailProps) {
+export function PipelineDetail({ pipeline, actorNip, canEdit, branchName, staffNames, onChanged }: PipelineDetailProps) {
   const [editOpen, setEditOpen] = useState(false)
   const [visitOpen, setVisitOpen] = useState(false)
   const [declineDraft, setDeclineDraft] = useState<string | null>(null)
-  const [newTask, setNewTask] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-
-  const canEdit = canEditPipeline(pipeline, actorNip)
-  const isClosed = TERMINAL_PIPELINE_STATUSES.includes(pipeline.status)
 
   async function changeStatus(status: PipelineStatus, reason?: string) {
     setBusy(true)
     setError(null)
-    const result = await updatePipelineRequest(
-      pipeline.id,
-      payloadFrom(pipeline, actorNip, { status, reasonNotInterested: reason ?? "" }),
-    )
+    const result = await updatePipelineRequest(pipeline.id, {
+      actorNip,
+      status,
+      reasonNotInterested: reason ?? "",
+      potentialValue: pipeline.potentialValue ?? "",
+      accountNumber: pipeline.accountNumber ?? "",
+      nextVisitDate: pipeline.nextVisitDate ?? "",
+    })
     setBusy(false)
     if (!result.ok) return setError(result.error)
     setDeclineDraft(null)
@@ -92,31 +54,6 @@ export function PipelineDetail({ pipeline, actorNip, branchName, staffNames, onC
     void changeStatus(status)
   }
 
-  async function addTask() {
-    const title = validateTaskTitle(newTask)
-    if (!title.success) return setError(Object.values(title.fieldErrors)[0] ?? "Judul tugas tidak valid.")
-    setBusy(true)
-    const result = await addTaskRequest(pipeline.id, actorNip, title.data)
-    setBusy(false)
-    if (!result.ok) return setError(result.error)
-    setNewTask("")
-    onChanged()
-  }
-
-  async function toggleTask(taskId: string, done: boolean) {
-    const result = await setTaskDoneRequest(pipeline.id, actorNip, taskId, done)
-    if (!result.ok) return setError(result.error)
-    onChanged()
-  }
-
-  async function remove() {
-    const result = await deletePipelineRequest(pipeline.id, actorNip)
-    if (!result.ok) return setError(result.error)
-    onDeleted()
-  }
-
-  const doneTasks = pipeline.tasks.filter((task) => task.done).length
-
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -127,10 +64,8 @@ export function PipelineDetail({ pipeline, actorNip, branchName, staffNames, onC
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={STATUS_BADGE_VARIANT[pipeline.status]}>{PIPELINE_STATUS_LABEL[pipeline.status]}</Badge>
-            <Badge variant="info-light">{PIPELINE_SOURCE_LABEL[pipeline.source]}</Badge>
-            <span className="text-xs text-muted-foreground">
-              {branchName} · dibuat oleh {pipeline.creatorName}
-            </span>
+            {pipeline.category ? <Badge variant="info-light">{pipeline.category}</Badge> : null}
+            <span className="text-xs text-muted-foreground">{branchName}</span>
           </div>
         </div>
 
@@ -143,28 +78,9 @@ export function PipelineDetail({ pipeline, actorNip, branchName, staffNames, onC
               <PlusIcon data-icon="inline-start" />
               Catat kunjungan
             </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button type="button" variant="ghost" size="sm" aria-label="Hapus pipeline">
-                  <Trash2Icon className="size-4" />
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Hapus pipeline ini?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Semua log kunjungan dan tugas untuk {pipeline.customerName} ikut terhapus dan tidak bisa dikembalikan.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Batal</AlertDialogCancel>
-                  <AlertDialogAction onClick={remove}>Hapus</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">Hanya pembuat pipeline yang dapat mengubah data ini.</p>
+          <p className="text-xs text-muted-foreground">Hanya staf cabang pemilik pipeline yang dapat mengubah data ini.</p>
         )}
       </div>
 
@@ -172,10 +88,8 @@ export function PipelineDetail({ pipeline, actorNip, branchName, staffNames, onC
 
       <Frame>
         <FrameHeader>
-          <FrameTitle>Tahap pipeline</FrameTitle>
-          <p className="text-xs text-muted-foreground">
-            {isClosed ? "Pipeline ditutup. Pilih status lain untuk membukanya kembali." : "Pilih status untuk memperbarui progres."}
-          </p>
+          <FrameTitle>Cycle</FrameTitle>
+          <p className="text-xs text-muted-foreground">Pilih cycle terbaru. Cycle juga tercatat di setiap kunjungan.</p>
         </FrameHeader>
         <FramePanel className="flex flex-col gap-4">
           <ol className="grid gap-2 sm:grid-cols-4">
@@ -212,12 +126,7 @@ export function PipelineDetail({ pipeline, actorNip, branchName, staffNames, onC
                 <Button type="button" variant="outline" size="sm" onClick={() => setDeclineDraft(null)}>
                   Batal
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={!declineDraft.trim() || busy}
-                  onClick={() => changeStatus("DECLINED", declineDraft.trim())}
-                >
+                <Button type="button" size="sm" disabled={!declineDraft.trim() || busy} onClick={() => changeStatus("DECLINED", declineDraft.trim())}>
                   Tetapkan Decline
                 </Button>
               </div>
@@ -226,70 +135,35 @@ export function PipelineDetail({ pipeline, actorNip, branchName, staffNames, onC
         </FramePanel>
       </Frame>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Frame>
-          <FrameHeader>
-            <FrameTitle>Data nasabah</FrameTitle>
-          </FrameHeader>
-          <FramePanel className="grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <p className="text-muted-foreground">Nomor rekening</p>
-              <p className="font-medium tabular-nums">{pipeline.accountNumber ?? "Belum ada"}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Nilai potensi</p>
-              <p className="font-medium tabular-nums">{pipeline.potentialValue === null ? "Belum ada" : formatRupiah(pipeline.potentialValue)}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Kunjungan berikutnya</p>
-              <p className="font-medium">
-                {pipeline.nextVisitDate ?? "Belum dijadwalkan"}
-                {pipeline.nextVisitDate ? (pipeline.visitClosed ? " · selesai" : " · belum ditutup") : ""}
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">Alasan tidak berminat</p>
-              <p className="font-medium">{pipeline.reasonNotInterested ?? "—"}</p>
-            </div>
-          </FramePanel>
-        </Frame>
-
-        <Frame>
-          <FrameHeader>
-            <FrameTitle>Tugas</FrameTitle>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {doneTasks}/{pipeline.tasks.length} selesai
+      <Frame>
+        <FrameHeader>
+          <FrameTitle>Data nasabah</FrameTitle>
+        </FrameHeader>
+        <FramePanel className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+          <div>
+            <p className="text-muted-foreground">Nomor rekening</p>
+            <p className="font-medium tabular-nums">{pipeline.accountNumber ?? "Belum ada"}</p>
+          </div>
+          <div>
+            <p className="text-muted-foreground">Nilai potensi</p>
+            <p className="font-medium tabular-nums">{pipeline.potentialValue === null ? "Belum ada" : formatRupiah(pipeline.potentialValue)}</p>
+          </div>
+          <div>
+            <p className="text-muted-foreground">Kunjungan berikutnya</p>
+            <p className="font-medium">{pipeline.nextVisitDate ?? "Belum dijadwalkan"}</p>
+          </div>
+          <div>
+            <p className="text-muted-foreground">Alasan tidak berminat</p>
+            <p className="font-medium">{pipeline.reasonNotInterested ?? "—"}</p>
+          </div>
+          <div>
+            <p className="text-muted-foreground">Periode</p>
+            <p className="font-medium">
+              {pipeline.period ? `${pipeline.period.startDate} s.d. ${pipeline.period.endDate}` : "Belum diimpor dari HQ"}
             </p>
-          </FrameHeader>
-          <FramePanel className="flex flex-col gap-2">
-            {pipeline.tasks.length === 0 ? <p className="text-xs text-muted-foreground">Belum ada tugas.</p> : null}
-            {pipeline.tasks.map((task) => (
-              <label key={task.id} className="flex items-center gap-2 text-xs">
-                <Checkbox
-                  checked={task.done}
-                  disabled={!canEdit}
-                  onCheckedChange={(checked) => toggleTask(task.id, checked === true)}
-                />
-                <span className={task.done ? "text-muted-foreground line-through" : ""}>{task.title}</span>
-              </label>
-            ))}
-            {canEdit ? (
-              <form
-                className="mt-2 flex gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  void addTask()
-                }}
-              >
-                <Input value={newTask} onChange={(event) => setNewTask(event.target.value)} placeholder="Tambah tugas..." className="h-8 text-xs" />
-                <Button type="submit" size="sm" variant="outline" disabled={busy}>
-                  Tambah
-                </Button>
-              </form>
-            ) : null}
-          </FramePanel>
-        </Frame>
-      </div>
+          </div>
+        </FramePanel>
+      </Frame>
 
       <Frame>
         <FrameHeader>
@@ -301,8 +175,7 @@ export function PipelineDetail({ pipeline, actorNip, branchName, staffNames, onC
           {pipeline.visits.map((visit) => (
             <div key={visit.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-4">
               <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="text-sm font-medium">{visit.followUpResult}</p>
-                {visit.note ? <p className="text-xs text-muted-foreground">{visit.note}</p> : null}
+                <p className="text-sm font-medium">{PIPELINE_STATUS_LABEL[visit.status]}</p>
                 <p className="text-xs text-muted-foreground">
                   {visit.visitDate} · {staffNames[visit.visitorNip] ?? visit.visitorNip}
                 </p>
@@ -312,27 +185,32 @@ export function PipelineDetail({ pipeline, actorNip, branchName, staffNames, onC
                   <ImageIcon className="size-3.5" />
                   Lihat bukti foto
                 </a>
-              ) : null}
+              ) : (
+                <span className="text-xs text-muted-foreground">Tanpa foto</span>
+              )}
             </div>
           ))}
         </FramePanel>
       </Frame>
 
-      <PipelineFormDialog
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        branchId={pipeline.branchId}
-        actorNip={actorNip}
-        initial={pipeline}
-        onSaved={() => onChanged()}
-      />
-      <VisitFormDialog
-        open={visitOpen}
-        onOpenChange={setVisitOpen}
-        pipelineId={pipeline.id}
-        actorNip={actorNip}
-        onSaved={() => onChanged()}
-      />
+      {canEdit ? (
+        <>
+          <PipelineEditDialog
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            pipeline={pipeline}
+            actorNip={actorNip}
+            onSaved={() => onChanged()}
+          />
+          <VisitFormDialog
+            open={visitOpen}
+            onOpenChange={setVisitOpen}
+            pipeline={pipeline}
+            actorNip={actorNip}
+            onSaved={() => onChanged()}
+          />
+        </>
+      ) : null}
     </div>
   )
 }

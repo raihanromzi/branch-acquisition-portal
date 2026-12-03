@@ -4,9 +4,9 @@
 
 ## Excel workbook (`src/exports/excel.ts`)
 
-File name: `portal-export-YYYY-MM-DD.xlsx`. Sheets, in this order: `Branch Recap`, `Detail Pipeline`
-(Sheet 2), one sheet per HQ category (Sheet 2b), then `Merchant/EDC`. Sheet 2 and Sheet 2b are revised
-by spec.md Amendment A2, so the workbook has more than the original three sheets.
+File name: `portal-export-YYYY-MM-DD.xlsx`. Exactly three sheets, in this order: `Branch Recap`,
+`Pipeline`, `Merchant/EDC`. Sheet 2 (`Pipeline`) is no longer produced by this workbook. Amendment A2
+moved pipeline export to its own workbook (see Sheet 2 below).
 
 ### Sheet 1: `Branch Recap`
 
@@ -25,8 +25,9 @@ Source: BranchKpi for the selected period, joined with Branch name.
 
 ### Sheet 2: `Detail Pipeline` (revised by spec.md Amendment A2)
 
-Mirrors HQ's `Detail Pipeline` sheet. Sheet placement: appended after `Merchant/EDC` in the same
-workbook. Pipeline category sheets follow it (see Sheet 2b).
+Mirrors HQ's `Detail Pipeline` sheet. The pipeline export is a separate workbook, downloaded from the
+Pipeline tab (`src/exports/pipeline-export.ts`). It is not part of the `portal-export` workbook. The
+first sheet is `Detail Pipeline`, and the category sheets follow it (see Sheet 2b).
 
 One row per branch, for the selected filter:
 

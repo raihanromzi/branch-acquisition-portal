@@ -28,7 +28,9 @@ export function PipelineList({ pipelines, selectedId, branchNames, onSelect }: P
             }`}
           >
             <p className="truncate font-semibold">{pipeline.customerName}</p>
-            <p className="mt-1 truncate text-muted-foreground">{branchNames[pipeline.branchId] ?? pipeline.branchId}</p>
+            <p className="mt-1 truncate text-muted-foreground">
+              {pipeline.category ?? "Tanpa kategori"} · {branchNames[pipeline.branchId] ?? pipeline.branchId}
+            </p>
             <div className="mt-2 flex items-center justify-between gap-2">
               <Badge variant={STATUS_BADGE_VARIANT[pipeline.status]} className="text-[10px]">
                 {PIPELINE_STATUS_LABEL[pipeline.status]}

@@ -1,42 +1,38 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { DownloadIcon, PlusIcon, SearchIcon } from "lucide-react"
+import { DownloadIcon, SearchIcon, UploadIcon } from "lucide-react"
 
-import { BatchClosingPanel } from "@/components/pipeline/batch-closing-panel"
 import { BranchSearchPicker } from "@/components/pipeline/branch-search-picker"
 import { PipelineDetail } from "@/components/pipeline/pipeline-detail"
-import { PipelineFormDialog } from "@/components/pipeline/pipeline-form-dialog"
+import { PipelineImportDialog } from "@/components/pipeline/pipeline-import-dialog"
 import { PipelineList } from "@/components/pipeline/pipeline-list"
+import { PipelineMetrics } from "@/components/pipeline/pipeline-metrics"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { formatRupiah } from "@/src/domain/currency"
+import { branchStaffActor } from "@/src/data/pipeline-actor"
 import { fetchPipelines } from "@/src/data/pipeline-client"
 import { getCatalog } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
-import { exportPipelinesExcel } from "@/src/exports/pipeline-export"
-import { PIPELINE_STATUS_LABEL, potentialByStatus, toIsoDay } from "@/src/domain/pipeline"
-import { PIPELINE_STATUSES, type BranchPipeline } from "@/src/types/entities"
+import { exportPipelinesWorkbook } from "@/src/exports/pipeline-export"
+import { PIPELINE_STATUS_LABEL, canEditPipeline, toIsoDay } from "@/src/domain/pipeline"
+import { PIPELINE_STATUSES, type BranchPipeline, type PipelineStatus } from "@/src/types/entities"
 
 const ALL = "ALL"
-const STATUS_SEGMENT: Record<(typeof PIPELINE_STATUSES)[number], string> = {
-  VISIT_CALL: "bg-(--chart-3)",
-  ON_PROGRESS: "bg-primary",
-  WON: "bg-(--chart-2)",
-  DECLINED: "bg-muted-foreground/40",
-}
+const ALL_FILTER = "__all__"
 
 export function PipelineTab() {
   const { selectedBranchId } = useStore()
   const { branches, staff } = getCatalog()
   const [branchOverride, setBranchOverride] = useState<string | null>(null)
   const branchId = branchOverride ?? (selectedBranchId || ALL)
-  const [view, setView] = useState<"pipeline" | "batch">("pipeline")
   const [search, setSearch] = useState("")
+  const [categoryFilter, setCategoryFilter] = useState(ALL_FILTER)
+  const [statusFilter, setStatusFilter] = useState<PipelineStatus | typeof ALL_FILTER>(ALL_FILTER)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [createOpen, setCreateOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [pipelines, setPipelines] = useState<BranchPipeline[]>([])
   const [refreshKey, setRefreshKey] = useState(0)
 
@@ -62,14 +58,24 @@ export function PipelineTab() {
 
   const refresh = () => setRefreshKey((key) => key + 1)
 
+  const categories = useMemo(
+    () => [...new Set(pipelines.map((pipeline) => pipeline.category).filter((value): value is string => value !== null))].sort(),
+    [pipelines],
+  )
+
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return pipelines.filter((pipeline) => !term || pipeline.customerName.toLowerCase().includes(term))
-  }, [pipelines, search])
+    return pipelines.filter(
+      (pipeline) =>
+        (!term || pipeline.customerName.toLowerCase().includes(term)) &&
+        (categoryFilter === ALL_FILTER || pipeline.category === categoryFilter) &&
+        (statusFilter === ALL_FILTER || pipeline.status === statusFilter),
+    )
+  }, [pipelines, search, categoryFilter, statusFilter])
 
   const selected = filtered.find((pipeline) => pipeline.id === selectedId) ?? filtered[0] ?? null
-  const totals = useMemo(() => potentialByStatus(pipelines), [pipelines])
-  const grandTotal = PIPELINE_STATUSES.reduce((sum, status) => sum + totals[status], 0)
+  const actor = branchStaffActor(actorNip)
+  const scopeLabel = `${branchLabel} · ${pipelines.length.toLocaleString("id-ID")} pipeline`
 
   return (
     <div className="flex flex-col gap-4">
@@ -86,6 +92,32 @@ export function PipelineTab() {
             />
           </div>
           <BranchSearchPicker branches={branches} value={branchId} onChange={setBranchOverride} />
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger size="sm" className="h-8 w-44 text-xs" aria-label="Kategori">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_FILTER}>Semua kategori</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category} value={category}>
+                  {category}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as PipelineStatus | typeof ALL_FILTER)}>
+            <SelectTrigger size="sm" className="h-8 w-44 text-xs" aria-label="Cycle">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_FILTER}>Semua cycle</SelectItem>
+              {PIPELINE_STATUSES.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {PIPELINE_STATUS_LABEL[status]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select value={actorNip} onValueChange={setActingPick}>
             <SelectTrigger size="sm" className="h-8 w-48 text-xs" aria-label="Bertindak sebagai">
               <SelectValue />
@@ -101,127 +133,60 @@ export function PipelineTab() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" variant={view === "pipeline" ? "default" : "outline"} onClick={() => setView("pipeline")}>
-            Pipeline
-          </Button>
-          <Button type="button" size="sm" variant={view === "batch" ? "default" : "outline"} onClick={() => setView("batch")}>
-            Batch Closing
+          <Button type="button" size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+            <UploadIcon data-icon="inline-start" />
+            Impor dari HQ
           </Button>
           <Button
             type="button"
             size="sm"
             variant="outline"
             disabled={pipelines.length === 0}
-            onClick={() => exportPipelinesExcel(pipelines, branchLabel, toIsoDay(new Date()))}
+            onClick={() => exportPipelinesWorkbook(pipelines, branches, branchLabel.replace(/\s*-\s*/, "-"), toIsoDay(new Date()))}
           >
             <DownloadIcon data-icon="inline-start" />
             Export Excel
           </Button>
-          <Button type="button" size="sm" disabled={branchId === ALL || !actorNip} onClick={() => setCreateOpen(true)}>
-            <PlusIcon data-icon="inline-start" />
-            Pipeline baru
-          </Button>
         </div>
       </div>
 
-      <Frame>
-        <FrameHeader>
-          <FrameTitle>Potensi nilai per status</FrameTitle>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {branchLabel} · {pipelines.length} pipeline · total {formatRupiah(grandTotal)}
-          </p>
-        </FrameHeader>
-        <FramePanel className="flex flex-col gap-3">
-          <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
-            {PIPELINE_STATUSES.map((status) =>
-              totals[status] > 0 ? (
-                <span
-                  key={status}
-                  className={`h-full ${STATUS_SEGMENT[status]}`}
-                  style={{ width: `${(totals[status] / grandTotal) * 100}%` }}
-                />
-              ) : null,
-            )}
-          </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-            {PIPELINE_STATUSES.map((status) => (
-              <span key={status} className="flex items-center gap-1.5">
-                <span className={`size-2.5 rounded-sm ${STATUS_SEGMENT[status]}`} aria-hidden />
-                {PIPELINE_STATUS_LABEL[status]} <span className="font-medium text-foreground tabular-nums">{formatRupiah(totals[status])}</span>
-              </span>
-            ))}
-          </div>
-        </FramePanel>
-      </Frame>
+      <PipelineMetrics pipelines={pipelines} scopeLabel={scopeLabel} />
 
-      {view === "batch" ? (
+      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <Frame>
           <FrameHeader>
-            <FrameTitle>Batch closing kunjungan hari ini</FrameTitle>
-            <p className="text-xs text-muted-foreground">Tandai kunjungan yang sudah selesai dikerjakan hari ini.</p>
+            <FrameTitle>Daftar Pipeline</FrameTitle>
+            <p className="text-xs text-muted-foreground tabular-nums">{filtered.length} pipeline</p>
           </FrameHeader>
           <FramePanel>
-            {branchId === ALL ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">Pilih satu cabang untuk menutup kunjungan.</p>
+            <PipelineList pipelines={filtered} selectedId={selected?.id ?? null} branchNames={branchNames} onSelect={setSelectedId} />
+          </FramePanel>
+        </Frame>
+
+        <Frame>
+          <FramePanel className="min-h-80">
+            {selected ? (
+              <PipelineDetail
+                key={selected.id}
+                pipeline={selected}
+                actorNip={actorNip}
+                canEdit={canEditPipeline(selected, actor)}
+                branchName={branchNames[selected.branchId] ?? selected.branchId}
+                staffNames={staffNames}
+                onChanged={refresh}
+              />
             ) : (
-              <BatchClosingPanel pipelines={pipelines} branchId={branchId} actorNip={actorNip} onDone={refresh} />
+              <div className="flex h-64 items-center justify-center text-xs text-muted-foreground">
+                {pipelines.length === 0
+                  ? "Belum ada pipeline. Impor berkas Excel dari HQ untuk memulai."
+                  : "Pilih pipeline untuk melihat detail."}
+              </div>
             )}
           </FramePanel>
         </Frame>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <Frame>
-            <FrameHeader>
-              <FrameTitle>Daftar Pipeline</FrameTitle>
-              <p className="text-xs text-muted-foreground tabular-nums">{filtered.length} pipeline</p>
-            </FrameHeader>
-            <FramePanel>
-              <PipelineList
-                pipelines={filtered}
-                selectedId={selected?.id ?? null}
-                branchNames={branchNames}
-                onSelect={setSelectedId}
-              />
-            </FramePanel>
-          </Frame>
+      </div>
 
-          <Frame>
-            <FramePanel className="min-h-80">
-              {selected ? (
-                <PipelineDetail
-                  key={selected.id}
-                  pipeline={selected}
-                  actorNip={actorNip}
-                  branchName={branchNames[selected.branchId] ?? selected.branchId}
-                  staffNames={staffNames}
-                  onChanged={refresh}
-                  onDeleted={() => {
-                    setSelectedId(null)
-                    refresh()
-                  }}
-                />
-              ) : (
-                <div className="flex h-64 items-center justify-center text-xs text-muted-foreground">
-                  Pilih pipeline untuk melihat detail, atau buat pipeline baru.
-                </div>
-              )}
-            </FramePanel>
-          </Frame>
-        </div>
-      )}
-
-      {createOpen && branchId !== ALL ? (
-        <PipelineFormDialog
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          branchId={branchId}
-          actorNip={actorNip}
-          onSaved={(id) => {
-            setSelectedId(id)
-            refresh()
-          }}
-        />
-      ) : null}
+      <PipelineImportDialog open={importOpen} onOpenChange={setImportOpen} actorNip={actorNip} onImported={refresh} />
     </div>
   )
 }

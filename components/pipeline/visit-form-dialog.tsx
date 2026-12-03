@@ -13,22 +13,25 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { addVisitRequest } from "@/src/data/pipeline-client"
-import { toIsoDay } from "@/src/domain/pipeline"
+import { PIPELINE_STATUS_LABEL, VISIT_PHOTO_TYPES, toIsoDay } from "@/src/domain/pipeline"
+import { PIPELINE_STATUSES, type BranchPipeline, type PipelineStatus } from "@/src/types/entities"
 
 interface VisitFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  pipelineId: string
+  pipeline: BranchPipeline
   actorNip: string
   onSaved: () => void
 }
 
-export function VisitFormDialog({ open, onOpenChange, pipelineId, actorNip, onSaved }: VisitFormDialogProps) {
+/** Records one visit: date, the cycle reached, a reason when declined, and the required photo. */
+export function VisitFormDialog({ open, onOpenChange, pipeline, actorNip, onSaved }: VisitFormDialogProps) {
   const [visitDate, setVisitDate] = useState(toIsoDay(new Date()))
-  const [followUpResult, setFollowUpResult] = useState("")
-  const [note, setNote] = useState("")
+  const [status, setStatus] = useState<PipelineStatus>(pipeline.status)
+  const [reason, setReason] = useState(pipeline.reasonNotInterested ?? "")
   const [photo, setPhoto] = useState<File | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -40,17 +43,15 @@ export function VisitFormDialog({ open, onOpenChange, pipelineId, actorNip, onSa
     const form = new FormData()
     form.set("actorNip", actorNip)
     form.set("visitDate", visitDate)
-    form.set("followUpResult", followUpResult)
-    form.set("note", note)
+    form.set("status", status)
+    form.set("reasonNotInterested", reason)
     if (photo) form.set("photo", photo)
-    const result = await addVisitRequest(pipelineId, form)
+    const result = await addVisitRequest(pipeline.id, form)
     setSaving(false)
     if (!result.ok) {
       setErrors({ ...(result.fieldErrors ?? {}), form: result.error })
       return
     }
-    setFollowUpResult("")
-    setNote("")
     setPhoto(null)
     onSaved()
     onOpenChange(false)
@@ -61,7 +62,7 @@ export function VisitFormDialog({ open, onOpenChange, pipelineId, actorNip, onSa
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Catat kunjungan</DialogTitle>
-          <DialogDescription>Catat hasil kunjungan, dan lampirkan foto bukti jika ada.</DialogDescription>
+          <DialogDescription>{pipeline.customerName}. Foto bukti kunjungan wajib diunggah.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
@@ -70,20 +71,34 @@ export function VisitFormDialog({ open, onOpenChange, pipelineId, actorNip, onSa
             {errors.visitDate ? <p className="text-xs text-destructive">{errors.visitDate}</p> : null}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="visit-result">Hasil follow up</Label>
-            <Input id="visit-result" value={followUpResult} onChange={(event) => setFollowUpResult(event.target.value)} />
-            {errors.followUpResult ? <p className="text-xs text-destructive">{errors.followUpResult}</p> : null}
+            <Label htmlFor="visit-status">Cycle</Label>
+            <Select value={status} onValueChange={(value) => setStatus(value as PipelineStatus)}>
+              <SelectTrigger id="visit-status" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PIPELINE_STATUSES.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {PIPELINE_STATUS_LABEL[value]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.status ? <p className="text-xs text-destructive">{errors.status}</p> : null}
           </div>
+          {status === "DECLINED" ? (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="visit-reason">Alasan tidak berminat</Label>
+              <Textarea id="visit-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} />
+              {errors.reasonNotInterested ? <p className="text-xs text-destructive">{errors.reasonNotInterested}</p> : null}
+            </div>
+          ) : null}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="visit-note">Catatan</Label>
-            <Textarea id="visit-note" rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="visit-photo">Foto bukti kunjungan (opsional)</Label>
+            <Label htmlFor="visit-photo">Foto bukti kunjungan</Label>
             <Input
               id="visit-photo"
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept={VISIT_PHOTO_TYPES.join(",")}
               onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
             />
             {errors.photo ? <p className="text-xs text-destructive">{errors.photo}</p> : null}
@@ -93,7 +108,7 @@ export function VisitFormDialog({ open, onOpenChange, pipelineId, actorNip, onSa
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Batal
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving || !photo}>
               {saving ? "Menyimpan..." : "Simpan kunjungan"}
             </Button>
           </DialogFooter>
