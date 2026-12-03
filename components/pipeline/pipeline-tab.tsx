@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { branchStaffActor } from "@/src/data/pipeline-actor"
 import { fetchPipelines } from "@/src/data/pipeline-client"
-import { getCatalog } from "@/src/data/store"
+import { getCatalog, setSelectedBranch } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
 import { exportPipelinesWorkbook } from "@/src/exports/pipeline-export"
 import { PIPELINE_STATUS_LABEL, canEditPipeline, toIsoDay } from "@/src/domain/pipeline"
@@ -26,8 +26,7 @@ const ALL_FILTER = "__all__"
 export function PipelineTab() {
   const { selectedBranchId } = useStore()
   const { branches, staff } = getCatalog()
-  const [branchOverride, setBranchOverride] = useState<string | null>(null)
-  const branchId = branchOverride ?? (selectedBranchId || ALL)
+  const branchId = selectedBranchId || ALL
   const [search, setSearch] = useState("")
   const [categoryFilter, setCategoryFilter] = useState(ALL_FILTER)
   const [statusFilter, setStatusFilter] = useState<PipelineStatus | typeof ALL_FILTER>(ALL_FILTER)
@@ -91,7 +90,7 @@ export function PipelineTab() {
               className="h-8 pl-8 text-xs"
             />
           </div>
-          <BranchSearchPicker branches={branches} value={branchId} onChange={setBranchOverride} />
+          <BranchSearchPicker branches={branches} value={branchId} onChange={setSelectedBranch} />
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger size="sm" className="h-8 w-44 text-xs" aria-label="Kategori">
               <SelectValue />
