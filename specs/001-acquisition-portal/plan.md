@@ -9,7 +9,7 @@ design in `docs/specs.md`.
 
 Build a single-page, unified dashboard prototype for Bank Mandiri branch and sales staff. It
 covers six modules in priority order: dynamic acquisition intake, approval tracking, branch
-pipeline with batch closing, EDA KPIs and merchant map, product catalog with simulators, and
+pipeline imported from HQ Excel (spec A2), EDA KPIs and merchant map, product catalog with simulators, and
 executive reporting. All data is served from realistic seed data held in memory and persisted to
 the browser's local storage, so the prototype runs with no backend. The UI is built with
 shadcn/ui on Tailwind CSS. Verification uses static checks and a manual scenario guide, with no
@@ -28,9 +28,9 @@ unit tests, per the constitution.
 - Leaflet, react-leaflet, and leaflet.markercluster for the merchant map
 - SheetJS (`xlsx`) for multi-sheet Excel export
 
-**Storage**: No external database. An in-memory store is seeded from typed sample data and
-mirrored to `localStorage` so edits survive a page reload. This matches decision 1 in
-`docs/specs.md`.
+**Storage**: Core modules use an in-memory store seeded from typed sample data and mirrored to
+`localStorage`, per decision 1 in `docs/specs.md`. Pipelines, visit logs, and visit photos use the
+shared database, per Amendment A1 and constitution v1.2.0 (see spec A2).
 
 **Testing**: None. The constitution (Principle III) excludes unit, component, and snapshot tests
 from the workflow. Verification uses `tsc --noEmit`, the linter, `next build`, and the manual
@@ -103,7 +103,8 @@ components/
 ├── dashboard/               # Tab bar, module shell
 ├── intake/                  # Dynamic intake form and type-specific fields
 ├── approval/                # Approval queue, NBDS log, status actions
-├── pipeline/                # Pipeline matrix, visit panel, batch closing
+├── pipeline/                # Pipeline list, detail and visit form, Excel import dialog, metrics panel
+│                            #   (batch closing kept or dropped: OPEN, spec A2 item 1)
 ├── monitoring/              # KPI cards, merchant map (client-only), merchant drawer, route panel
 ├── catalog/                 # Product cards, deposit and EDC simulators
 └── reports/                 # Executive summary (print layout), export actions
@@ -113,7 +114,8 @@ src/domain/                  # Pure functions, no React imports
 ├── currency.ts              # Rupiah parse and format
 ├── acquisition-status.ts    # Status transitions and GMM eligibility
 ├── merchant-alert.ts        # Alert rule and thresholds (named constants)
-├── pipeline.ts              # Stage order, batch closing selection
+├── pipeline.ts              # Validation, permissions, status rules, dashboard metrics
+├── pipeline-import.ts       # HQ workbook row mapping and validation (A2, added by T068)
 ├── route.ts                 # Haversine distance, nearest-neighbor route
 └── simulators.ts            # Deposit return and EDC fee comparison
 
@@ -143,10 +145,21 @@ keeps each module's UI independent of the others.
    seed data, store with localStorage sync. Enables all other phases.
 2. **P1 Intake**: Dynamic form, NIP lookup, Rupiah masking, product dropdown, submission to queue.
 3. **P2 Approval**: Queue, NBDS simulation result, status transitions, rejection note rules.
-4. **P3 Pipeline**: Branch and PIC filters, stage tracking, checklists, visit history, batch closing.
+4. **P3 Pipeline (A2)**: Excel import with re-import warning, category and status dropdowns, visit log
+   with required photo, Kacab and staff editing, per-branch metrics. Tasks in Phase 9 of tasks.md.
 5. **P4 Monitoring**: KPI cards, map with clusters and alerts, merchant drawer, visit route.
 6. **P5 Catalog**: Product segments, simulators, "Apply This Product" pre-fill.
 7. **P6 Reports**: Executive summary print layout, three-sheet Excel export.
+
+## Open Items (Pipeline, Amendment A2)
+
+Not decided. Each item blocks the tasks named in tasks.md Phase 9. Full text in spec.md A2.
+
+1. **Batch closing and task list**: keep or drop. Blocks T075 and the `tasks` field in data-model.md.
+2. **Re-import period**: define "period" (month, quarter, or custom range). Blocks T070.
+3. **Reopen rule**: can a Won or Declined pipeline be reopened, and by whom.
+4. **Export layout**: exact HQ workbook column map and sheet structure. Blocks T073.
+5. **Metric mapping**: HQ confirms that Berminat is On Progress or Won, and Tidak Berminat is Declined. Blocks T072.
 
 ## Complexity Tracking
 

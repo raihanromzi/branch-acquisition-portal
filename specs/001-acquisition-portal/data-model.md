@@ -75,26 +75,44 @@ REJECTED         ──resubmit (new record)─────────▶ (new 
 
 Invalid transitions are rejected by `src/domain/acquisition-status.ts`. `COMPLETED` is terminal.
 
-### BranchPipelineEntry
+### BranchPipelineEntry (Amendment A2)
+
+Pipelines enter only through the HQ Excel import. There is no manual create. See spec.md A2.
 
 | Field | Type | Rules |
 |---|---|---|
 | `id` | string | Unique. |
 | `branchId` | string | Must reference Branch. |
+| `period` | string | `YYYY-MM` or period key from the import (**OPEN: period definition, spec A2 item 2**). |
 | `customerName` | string | Required. |
-| `category` | enum | `PAYROLL` \| `PRIORITY` \| `BUSINESS` \| `MERCHANT` |
-| `stage` | enum | `PROSPECTING` → `PITCHING` → `DOCUMENTS` → `MOU` → `ACQUISITION`. Forward moves only. |
-| `picNip` | string | Must reference StaffMember. |
-| `scheduledDate` | date | Visit date. |
-| `visitStatus` | enum | `SCHEDULED` \| `DONE` \| `RESCHEDULED`. |
-| `checklist` | ChecklistItem[] | Each item: `id`, `description`, `done`. |
-| `visitHistory` | VisitRecord[] | Each record: `date`, `note`, `picNip`. Append-only. |
+| `category` | string | Required. One value from the HQ category list (the Excel sheet names, for example `Mitra KSM`, `CB`, `CBC58 (Largecom)`). Set by import. |
+| `accountNumber` | string \| null | Optional. Digits only. |
+| `potentialValue` | integer \| null | Optional. Rupiah, non-negative. |
+| `status` | enum | `VISIT_CALL` \| `ON_PROGRESS` \| `WON` \| `DECLINED`. Required. |
+| `reasonNotInterested` | string \| null | Required when `status = DECLINED`. |
+| `creatorNip` | string | Audit only. The importing or last-created user. Not used for edit rights. |
+| `nextVisitDate` | date \| null | Optional. |
+| `visitLog` | VisitRecord[] | Each record: `id`, `date`, `status` (the cycle at that visit), `photoUrl` (required), `picNip`. Append-only. |
+| `tasks` | Task[] | **OPEN: keep or drop (spec A2 item 1).** If kept: `id`, `title`, `done`. |
 
-**Stage transitions**: forward by one step at a time. Moving back is not allowed in the prototype.
+Removed from A1: `stage`, `checklist`, `picNip`, `scheduledDate`, `visitStatus`, the source enum,
+and the free-text follow-up field.
 
-**Batch closing rule**: A batch action sets `visitStatus` to `DONE` for selected entries where
-`scheduledDate` equals the current date and `visitStatus` is `SCHEDULED`. Rescheduled entries are
-excluded (spec edge case).
+**Status transitions**: any status may move to any other status until a terminal status (`WON` or
+`DECLINED`) is set. Moving out of a terminal status is **OPEN: reopen rule (spec A2 item 3)**.
+
+**Visit rule**: each visit log entry requires a date, a status, and a photo.
+
+**Batch closing**: **OPEN: keep or drop (spec A2 item 1).** If kept, the A1 rule applies: set the
+visit closed flag for entries where `nextVisitDate` is today and the entry is not closed.
+
+**Dashboard metrics** (derived, never stored), per branch and period:
+- `totalPipeline`: count of pipelines in the branch.
+- `totalActivity`: count of visit log entries.
+- `fuPercent`: pipelines with at least one visit ÷ `totalPipeline`.
+- `berminat`: pipelines with status `ON_PROGRESS` or `WON`. **OPEN: HQ confirms this mapping (spec A2 item 5).**
+- `tidakBerminat`: pipelines with status `DECLINED`. **OPEN: same as above.**
+- `belumFu`: pipelines with no visit log entry.
 
 ### Merchant
 
@@ -131,7 +149,7 @@ excluded (spec edge case).
 - Branch 1 → many StaffMember, Merchant, BranchPipelineEntry, BranchKpi
 - StaffMember 1 → many AcquisitionSubmission (by `nip`)
 - Product 1 → many AcquisitionSubmission (by `productCode`)
-- StaffMember 1 → many BranchPipelineEntry (as PIC)
+- StaffMember 1 → many BranchPipelineEntry (as creator, audit only, per spec A2)
 
 ## Validation summary
 

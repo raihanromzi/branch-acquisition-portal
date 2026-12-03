@@ -21,21 +21,41 @@ Source: BranchKpi for the selected period, joined with Branch name.
 | EDC Penetration (%) | edcPenetrationPercent |
 | Target Achievement (%) | targetAchievementPercent |
 
-### Sheet 2: `Pipeline`
+### Sheet 2: `Pipeline` (revised by spec.md Amendment A2)
 
-Source: all BranchPipelineEntry rows for the selected branch filter (or all branches).
+**OPEN: exact sheet structure and column map (spec A2 item 4).** The workbook must mirror HQ's
+template so it can return to HQ's workbook. The columns below come from HQ's `Detail Pipeline`
+sheet. Whether HQ also needs per-category sheets (one per HQ category, as in its workbook) is open.
+
+Provisional summary, one row per branch, for the selected filter:
+
+| Column | Source (metric from data-model.md) |
+|---|---|
+| Kode Cabang | Branch.code |
+| Cabang | Branch.name |
+| Total Pipeline | totalPipeline |
+| Total Activity | totalActivity |
+| %FU | fuPercent |
+| Berminat | berminat |
+| Tidak Berminat | tidakBerminat |
+| Belum FU | belumFu |
+
+Provisional pipeline rows, one row per BranchPipelineEntry (**OPEN: include this sheet at all**):
 
 | Column | Source |
 |---|---|
-| Branch | Branch.name |
-| Customer | customerName |
+| Kode Cabang | Branch.code |
 | Category | category |
-| Stage | stage |
-| PIC NIP | picNip |
-| Scheduled Date | scheduledDate (ISO date) |
-| Visit Status | visitStatus |
-| Checklist Done | count of done / total |
-| Last Visit Note | most recent visitHistory note |
+| Customer | customerName |
+| Account Number | accountNumber |
+| Potential Value (Rp) | potentialValue |
+| Status | status (label) |
+| Reason Not Interested | reasonNotInterested |
+| Visit Count | count of visitLog |
+| Last Visit Date | most recent visitLog date |
+
+**Re-import note**: export always reflects the current period after the last import. Visit records
+for a period removed by re-import (spec A2) are not exported.
 
 ### Sheet 3: `Merchant/EDC`
 
