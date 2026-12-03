@@ -19,19 +19,17 @@ export function EdcMerchantCard({
   merchant,
   onClose,
   onLogVisit,
-  refreshKey,
 }: {
   merchant: EdcMerchantDto
   onClose: () => void
   onLogVisit: (merchant: EdcMerchantDto) => void
-  refreshKey: number
 }) {
   const [visits, setVisits] = useState<EdcVisitRecord[]>([])
   const [loading, setLoading] = useState(true)
 
+  // The parent keys this card by merchant and refresh count, so each load starts with loading=true on mount.
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
     fetch(`/api/edc/visits?merchantId=${encodeURIComponent(merchant.id)}`)
       .then((response) => (response.ok ? response.json() : []))
       .then((data: EdcVisitRecord[]) => {
@@ -46,7 +44,7 @@ export function EdcMerchantCard({
     return () => {
       cancelled = true
     }
-  }, [merchant.id, refreshKey])
+  }, [merchant.id])
 
   const navUrl = merchant.latitude !== null && merchant.longitude !== null
     ? `https://www.google.com/maps/dir/?api=1&destination=${merchant.latitude},${merchant.longitude}`

@@ -87,6 +87,11 @@ export function MerchantMap({
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const markersRef = useRef<mapboxgl.Marker[]>([])
   const popupRef = useRef<mapboxgl.Popup | null>(null)
+  // Read by the marker build below. A ref keeps a selection change from rebuilding the whole map.
+  const activePointRef = useRef(activePointId)
+  useEffect(() => {
+    activePointRef.current = activePointId
+  }, [activePointId])
   const [tokenError, setTokenError] = useState<string | null>(null)
 
   const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim()
@@ -129,7 +134,7 @@ export function MerchantMap({
       const zoom = map.getZoom()
       if (zoom >= 14) {
         for (const point of points) {
-          markersRef.current.push(makePointMarker(point, activePointId === point.id, map, onSelect).addTo(map))
+          markersRef.current.push(makePointMarker(point, activePointRef.current === point.id, map, onSelect).addTo(map))
         }
         return
       }
@@ -141,7 +146,7 @@ export function MerchantMap({
       }
       for (const group of groups.values()) {
         if (group.length === 1) {
-          markersRef.current.push(makePointMarker(group[0], activePointId === group[0].id, map, onSelect).addTo(map))
+          markersRef.current.push(makePointMarker(group[0], activePointRef.current === group[0].id, map, onSelect).addTo(map))
           continue
         }
         const latitude = group.reduce((sum, item) => sum + item.latitude, 0) / group.length

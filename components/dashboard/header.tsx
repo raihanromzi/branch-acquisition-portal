@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 import { CalendarDaysIcon, RotateCcwIcon } from "lucide-react"
 
 import { BankMandiriLogo } from "@/components/brand/bank-mandiri-logo"
@@ -10,11 +10,12 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 import { reset } from "@/src/data/store"
 
 export function Header({ breadcrumb }: { breadcrumb: string }) {
-  const [today, setToday] = useState("")
-
-  useEffect(() => {
-    setToday(new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }))
-  }, [])
+  // The date is client-only, so the server render uses an empty string and no effect is needed.
+  const today = useSyncExternalStore(
+    () => () => {},
+    () => new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }),
+    () => "",
+  )
 
   return (
     <header className="flex min-h-14 items-center justify-between gap-4 border-b border-border bg-background px-5 lg:px-7">

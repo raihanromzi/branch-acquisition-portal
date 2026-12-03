@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { RefreshCwIcon } from "lucide-react"
 
 import { EdcCsvUploader } from "@/components/monitoring/edc-csv-uploader"
@@ -37,28 +37,29 @@ export function MonitoringTab() {
 
   const branch = branches.find((item) => item.id === branchId) ?? branches[0]
 
-  const loadEdc = useCallback(async () => {
-    if (!branchId) return
-    setLoading(true)
-    try {
-      const params = new URLSearchParams({ branchId, status, product, search })
-      const response = await fetch(`/api/edc/merchants?${params}`)
-      const body = (await response.json()) as EdcMerchantListResponse & { error?: string }
-      if (!response.ok) throw new Error(body.error ?? "Gagal memuat merchant EDC.")
-      setData(body)
-      setError(null)
-      setSelected((current) => body.merchants.find((item) => item.id === current?.id) ?? null)
-    } catch (error_) {
-      setError(error_ instanceof Error ? error_.message : "Gagal memuat merchant EDC.")
-    } finally {
-      setLoading(false)
-    }
-  }, [branchId, status, product, search])
-
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadEdc()
-  }, [loadEdc, refreshKey])
+    if (!branchId) return
+    let cancelled = false
+    const params = new URLSearchParams({ branchId, status, product, search })
+    fetch(`/api/edc/merchants?${params}`)
+      .then(async (response) => {
+        const body = (await response.json()) as EdcMerchantListResponse & { error?: string }
+        if (!response.ok) throw new Error(body.error ?? "Gagal memuat merchant EDC.")
+        if (cancelled) return
+        setData(body)
+        setError(null)
+        setSelected((current) => body.merchants.find((item) => item.id === current?.id) ?? null)
+      })
+      .catch((error_: unknown) => {
+        if (!cancelled) setError(error_ instanceof Error ? error_.message : "Gagal memuat merchant EDC.")
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [branchId, status, product, search, refreshKey])
 
   const mapPoints = useMemo<MapPoint[]>(
     () => (data?.merchants ?? []).flatMap((merchant) => {
@@ -134,7 +135,7 @@ export function MonitoringTab() {
           <FrameHeader><FrameTitle>Detail merchant</FrameTitle></FrameHeader>
           <FramePanel className="min-h-0 overflow-y-auto">
             {selected ? (
-              <EdcMerchantCard merchant={selected} refreshKey={refreshKey} onClose={() => setSelected(null)} onLogVisit={() => setVisitOpen(true)} />
+              <EdcMerchantCard key={`${selected.id}-${refreshKey}`} merchant={selected} onClose={() => setSelected(null)} onLogVisit={() => setVisitOpen(true)} />
             ) : <p className="py-8 text-center text-xs text-muted-foreground">Pilih merchant untuk melihat detail.</p>}
           </FramePanel>
         </Frame>
