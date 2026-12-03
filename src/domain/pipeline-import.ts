@@ -191,8 +191,9 @@ export function mapImportWorkbook(sheets: ImportSheet[], knownBranchIds: Readonl
       }
       const status = cycleCol >= 0 ? parseCycle(row[cycleCol]) : "VISIT_CALL"
       const reason = reasonCol >= 0 ? cellText(row[reasonCol]) || null : null
+      // Decline requires a reason (spec A2). Rows without one are rejected, not imported.
       if (status === "DECLINED" && !reason) {
-        result.warnings.push(`${sheet.name} baris ${rowNumber}: status Decline tanpa alasan tidak berminat.`)
+        return result.skipped.push({ sheet: sheet.name, row: rowNumber, reason: "Status Decline tanpa alasan tidak berminat" })
       }
       result.pipelines.push({
         sheet: sheet.name,
