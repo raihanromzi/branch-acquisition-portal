@@ -183,7 +183,11 @@ export function mapImportWorkbook(sheets: ImportSheet[], knownBranchIds: Readonl
       if (!customerName) return result.skipped.push({ sheet: sheet.name, row: rowNumber, reason: "Nama nasabah kosong" })
       if (!branchCode) return result.skipped.push({ sheet: sheet.name, row: rowNumber, reason: "Kode cabang kosong" })
       if (!knownBranchIds.has(branchCode)) {
-        return result.skipped.push({ sheet: sheet.name, row: rowNumber, reason: `Kode cabang ${branchCode} tidak dikenal` })
+        // Non-area rows (for example BOD BOC debtors outside Gentengkali) have no branch here, so they are not imported.
+        const reason = /^non area/i.test(branchCode)
+          ? "Nasabah di luar area (non area), tidak diimpor"
+          : `Kode cabang ${branchCode} tidak dikenal`
+        return result.skipped.push({ sheet: sheet.name, row: rowNumber, reason })
       }
       const status = cycleCol >= 0 ? parseCycle(row[cycleCol]) : "VISIT_CALL"
       const reason = reasonCol >= 0 ? cellText(row[reasonCol]) || null : null
