@@ -36,10 +36,28 @@ export interface ImportResult {
   warnings: string[]
 }
 
-const BRANCH_HEADERS = ["kode cabang"]
-const CUSTOMER_HEADERS = ["nama nasabah", "nama pipeline", "nama merchant", "nama dokter", "nama sppg", "nama perusahaan", "mitraname", "nama"]
+/** Branch code columns, in priority order. A row whose value is not a known branch code is skipped. */
+const BRANCH_HEADERS = ["kode cabang", "kode_branch", "branch", "cabang", "no cabang"]
+/** Customer name columns, in priority order. */
+const CUSTOMER_HEADERS = [
+  "nama nasabah",
+  "nama pipeline",
+  "nama merchant",
+  "nama dokter",
+  "nama sppg",
+  "nama perusahaan",
+  "nama lengkap",
+  "nama nasabah/perusahaan",
+  "debitur perusahaan",
+  "nasabah",
+  "mitraname",
+  "merchantdbaname",
+  "sname",
+  "name",
+  "nama",
+]
 const ACCOUNT_HEADERS = ["nomor rekening (jika deal)", "nomor rekening", "no rekening", "norekening"]
-const POTENTIAL_HEADERS = ["nilai potensi"]
+const POTENTIAL_HEADERS = ["nilai potensi", "potensi"]
 const CYCLE_HEADERS = ["cycle"]
 const REASON_HEADERS = ["alasan tidak berminat"]
 const HEADER_SCAN_ROWS = 15
