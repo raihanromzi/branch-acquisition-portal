@@ -1,9 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { DownloadIcon, SearchIcon, UploadIcon } from "lucide-react"
+import { Building2Icon, DownloadIcon, SearchIcon, UploadIcon } from "lucide-react"
 
-import { BranchSearchPicker } from "@/components/pipeline/branch-search-picker"
 import { PipelineDetail } from "@/components/pipeline/pipeline-detail"
 import { PipelineImportDialog } from "@/components/pipeline/pipeline-import-dialog"
 import { PipelineList } from "@/components/pipeline/pipeline-list"
@@ -14,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { branchStaffActor } from "@/src/data/pipeline-actor"
 import { fetchPipelines } from "@/src/data/pipeline-client"
-import { getCatalog, setSelectedBranch } from "@/src/data/store"
+import { getCatalog } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
 import { exportPipelinesWorkbook } from "@/src/exports/pipeline-export"
 import { PIPELINE_STATUS_LABEL, canEditPipeline, toIsoDay } from "@/src/domain/pipeline"
@@ -90,7 +89,13 @@ export function PipelineTab() {
               className="h-8 pl-8 text-xs"
             />
           </div>
-          <BranchSearchPicker branches={branches} value={branchId} onChange={setSelectedBranch} />
+          <div
+            className="flex h-8 max-w-64 items-center gap-2 rounded-md border border-input bg-muted/40 px-2.5 text-xs"
+            title="Pilih cabang di sidebar untuk mengubah"
+          >
+            <Building2Icon className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="truncate">{branchLabel}</span>
+          </div>
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger size="sm" className="h-8 w-44 text-xs" aria-label="Kategori">
               <SelectValue />
