@@ -104,7 +104,6 @@ components/
 ├── intake/                  # Dynamic intake form and type-specific fields
 ├── approval/                # Approval queue, NBDS log, status actions
 ├── pipeline/                # Pipeline list, detail and visit form, Excel import dialog, metrics panel
-│                            #   (batch closing kept or dropped: OPEN, spec A2 item 1)
 ├── monitoring/              # KPI cards, merchant map (client-only), merchant drawer, route panel
 ├── catalog/                 # Product cards, deposit and EDC simulators
 └── reports/                 # Executive summary (print layout), export actions
@@ -153,13 +152,13 @@ keeps each module's UI independent of the others.
 
 ## Open Items (Pipeline, Amendment A2)
 
-Not decided. Each item blocks the tasks named in tasks.md Phase 9. Full text in spec.md A2.
+All five settled on 2026-12-03. Full text in spec.md A2.
 
-1. **Batch closing and task list**: keep or drop. Blocks T075 and the `tasks` field in data-model.md.
-2. **Re-import period**: define "period" (month, quarter, or custom range). Blocks T070.
-3. **Reopen rule**: can a Won or Declined pipeline be reopened, and by whom.
-4. **Export layout**: exact HQ workbook column map and sheet structure. Blocks T073.
-5. **Metric mapping**: HQ confirms that Berminat is On Progress or Won, and Tidak Berminat is Declined. Blocks T072.
+1. **Batch closing and task list**: dropped.
+2. **Re-import period**: the Start Date and End Date range in the source workbook.
+3. **Reopen rule**: Kacab and branch staff can reopen a Won or Declined pipeline.
+4. **Export layout**: summary sheet plus one sheet per HQ category.
+5. **Metric mapping**: Berminat is On Progress or Won Deal; Tidak Berminat is Declined.
 
 ## Complexity Tracking
 

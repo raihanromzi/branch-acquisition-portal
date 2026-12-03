@@ -83,7 +83,7 @@ Pipelines enter only through the HQ Excel import. There is no manual create. See
 |---|---|---|
 | `id` | string | Unique. |
 | `branchId` | string | Must reference Branch. |
-| `period` | string | `YYYY-MM` or period key from the import (**OPEN: period definition, spec A2 item 2**). |
+| `period` | `{ startDate, endDate }` | The Start Date and End Date range of the import workbook (spec A2). |
 | `customerName` | string | Required. |
 | `category` | string | Required. One value from the HQ category list (the Excel sheet names, for example `Mitra KSM`, `CB`, `CBC58 (Largecom)`). Set by import. |
 | `accountNumber` | string \| null | Optional. Digits only. |
@@ -93,25 +93,23 @@ Pipelines enter only through the HQ Excel import. There is no manual create. See
 | `creatorNip` | string | Audit only. The importing or last-created user. Not used for edit rights. |
 | `nextVisitDate` | date \| null | Optional. |
 | `visitLog` | VisitRecord[] | Each record: `id`, `date`, `status` (the cycle at that visit), `photoUrl` (required), `picNip`. Append-only. |
-| `tasks` | Task[] | **OPEN: keep or drop (spec A2 item 1).** If kept: `id`, `title`, `done`. |
 
-Removed from A1: `stage`, `checklist`, `picNip`, `scheduledDate`, `visitStatus`, the source enum,
-and the free-text follow-up field.
+Removed from A1: `stage`, `checklist`, `picNip`, `scheduledDate`, `visitStatus`, `tasks`, the source
+enum, and the free-text follow-up field.
 
-**Status transitions**: any status may move to any other status until a terminal status (`WON` or
-`DECLINED`) is set. Moving out of a terminal status is **OPEN: reopen rule (spec A2 item 3)**.
+**Status transitions**: any status may move to any other status. A Won or Declined pipeline can be
+reopened by Kacab or branch staff (spec A2).
 
 **Visit rule**: each visit log entry requires a date, a status, and a photo.
 
-**Batch closing**: **OPEN: keep or drop (spec A2 item 1).** If kept, the A1 rule applies: set the
-visit closed flag for entries where `nextVisitDate` is today and the entry is not closed.
+**Batch closing**: removed (spec A2).
 
 **Dashboard metrics** (derived, never stored), per branch and period:
 - `totalPipeline`: count of pipelines in the branch.
 - `totalActivity`: count of visit log entries.
 - `fuPercent`: pipelines with at least one visit ÷ `totalPipeline`.
-- `berminat`: pipelines with status `ON_PROGRESS` or `WON`. **OPEN: HQ confirms this mapping (spec A2 item 5).**
-- `tidakBerminat`: pipelines with status `DECLINED`. **OPEN: same as above.**
+- `berminat`: pipelines with status `ON_PROGRESS` or `WON`.
+- `tidakBerminat`: pipelines with status `DECLINED`.
 - `belumFu`: pipelines with no visit log entry.
 
 ### Merchant

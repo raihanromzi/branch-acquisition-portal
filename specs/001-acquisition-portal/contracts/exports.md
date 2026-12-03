@@ -4,7 +4,9 @@
 
 ## Excel workbook (`src/exports/excel.ts`)
 
-File name: `portal-export-YYYY-MM-DD.xlsx`. Exactly three sheets, in this order.
+File name: `portal-export-YYYY-MM-DD.xlsx`. Sheets, in this order: `Branch Recap`, `Detail Pipeline`
+(Sheet 2), one sheet per HQ category (Sheet 2b), then `Merchant/EDC`. Sheet 2 and Sheet 2b are revised
+by spec.md Amendment A2, so the workbook has more than the original three sheets.
 
 ### Sheet 1: `Branch Recap`
 
@@ -21,13 +23,12 @@ Source: BranchKpi for the selected period, joined with Branch name.
 | EDC Penetration (%) | edcPenetrationPercent |
 | Target Achievement (%) | targetAchievementPercent |
 
-### Sheet 2: `Pipeline` (revised by spec.md Amendment A2)
+### Sheet 2: `Detail Pipeline` (revised by spec.md Amendment A2)
 
-**OPEN: exact sheet structure and column map (spec A2 item 4).** The workbook must mirror HQ's
-template so it can return to HQ's workbook. The columns below come from HQ's `Detail Pipeline`
-sheet. Whether HQ also needs per-category sheets (one per HQ category, as in its workbook) is open.
+Mirrors HQ's `Detail Pipeline` sheet. Sheet placement: appended after `Merchant/EDC` in the same
+workbook. Pipeline category sheets follow it (see Sheet 2b).
 
-Provisional summary, one row per branch, for the selected filter:
+One row per branch, for the selected filter:
 
 | Column | Source (metric from data-model.md) |
 |---|---|
@@ -40,7 +41,10 @@ Provisional summary, one row per branch, for the selected filter:
 | Tidak Berminat | tidakBerminat |
 | Belum FU | belumFu |
 
-Provisional pipeline rows, one row per BranchPipelineEntry (**OPEN: include this sheet at all**):
+### Sheets 2b: one sheet per HQ category
+
+One sheet per HQ category (sheet named after the category, for example `CB`, `Mitra KSM`). Each lists
+that category's BranchPipelineEntry rows for the selected filter, one row per pipeline:
 
 | Column | Source |
 |---|---|
