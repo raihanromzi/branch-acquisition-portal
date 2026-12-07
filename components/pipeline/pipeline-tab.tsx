@@ -11,6 +11,7 @@ import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/fr
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { branchStaffActor } from "@/src/data/pipeline-actor"
 import { fetchPipelines } from "@/src/data/pipeline-client"
 import { getCatalog } from "@/src/data/store"
@@ -136,21 +137,34 @@ export function PipelineTab() {
           </Select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={() => setImportOpen(true)}>
-            <UploadIcon data-icon="inline-start" />
-            Impor dari HQ
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={pipelines.length === 0}
-            onClick={() => exportPipelinesWorkbook(pipelines, branches, branchLabel.replace(/\s*-\s*/, "-"), toIsoDay(new Date()))}
-          >
-            <DownloadIcon data-icon="inline-start" />
-            Export Excel
-          </Button>
+        <div className="ml-auto flex items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button type="button" size="icon" variant="outline" aria-label="Impor dari HQ" onClick={() => setImportOpen(true)}>
+                <UploadIcon />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Impor dari HQ</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            {/* Wrapper keeps the tooltip working while the button is disabled. */}
+            <TooltipTrigger asChild>
+              <span className="inline-flex">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                 
+                  aria-label="Export Excel"
+                  disabled={pipelines.length === 0}
+                  onClick={() => exportPipelinesWorkbook(pipelines, branches, branchLabel.replace(/\s*-\s*/, "-"), toIsoDay(new Date()))}
+                >
+                  <DownloadIcon />
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>Export Excel</TooltipContent>
+          </Tooltip>
         </div>
       </div>
 
