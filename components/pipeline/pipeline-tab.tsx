@@ -34,11 +34,10 @@ export function PipelineTab() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
-  // Loaded rows are tagged with the request they answer, so "loading" is simply "not answered yet".
-  const [loaded, setLoaded] = useState<{ key: string; list: BranchPipeline[] } | null>(null)
-  const requestKey = `${branchId}#${refreshKey}`
-  const pipelines = useMemo(() => (loaded?.key === requestKey ? loaded.list : []), [loaded, requestKey])
-  const loading = loaded?.key !== requestKey
+  // Rows are tagged with their branch. Loading means "this branch has no rows yet", so a refresh keeps the current rows on screen.
+  const [loaded, setLoaded] = useState<{ branchId: string; list: BranchPipeline[] } | null>(null)
+  const pipelines = useMemo(() => (loaded?.branchId === branchId ? loaded.list : []), [loaded, branchId])
+  const loading = loaded?.branchId !== branchId
 
   const branchNames = useMemo(() => Object.fromEntries(branches.map((b) => [b.id, `${b.code} - ${b.name}`])), [branches])
   const staffNames = useMemo(() => Object.fromEntries(staff.map((s) => [s.nip, s.name])), [staff])
@@ -53,7 +52,7 @@ export function PipelineTab() {
   useEffect(() => {
     let cancelled = false
     fetchPipelines(branchId).then((list) => {
-      if (!cancelled) setLoaded({ key: `${branchId}#${refreshKey}`, list })
+      if (!cancelled) setLoaded({ branchId, list })
     })
     return () => {
       cancelled = true
