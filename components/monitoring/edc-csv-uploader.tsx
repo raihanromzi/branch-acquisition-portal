@@ -4,6 +4,7 @@ import { useRef, useState } from "react"
 import { DownloadIcon, UploadIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 
 export function EdcCsvUploader({ branchId, onUploaded }: { branchId: string; onUploaded: () => void }) {
@@ -90,7 +91,7 @@ export function EdcCsvUploader({ branchId, onUploaded }: { branchId: string; onU
             onClick={() => fileRef.current?.click()}
             disabled={status === "loading"}
           >
-            <UploadIcon data-icon="inline-start" />
+            {status === "loading" ? <Spinner data-icon="inline-start" /> : <UploadIcon data-icon="inline-start" />}
             {status === "loading" ? "Mengunggah..." : "Pilih file CSV"}
           </Button>
 

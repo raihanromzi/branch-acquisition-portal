@@ -11,6 +11,7 @@ import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/fr
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { branchStaffActor } from "@/src/data/pipeline-actor"
 import { fetchPipelines } from "@/src/data/pipeline-client"
@@ -32,8 +33,12 @@ export function PipelineTab() {
   const [statusFilter, setStatusFilter] = useState<PipelineStatus | typeof ALL_FILTER>(ALL_FILTER)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
-  const [pipelines, setPipelines] = useState<BranchPipeline[]>([])
   const [refreshKey, setRefreshKey] = useState(0)
+  // Loaded rows are tagged with the request they answer, so "loading" is simply "not answered yet".
+  const [loaded, setLoaded] = useState<{ key: string; list: BranchPipeline[] } | null>(null)
+  const requestKey = `${branchId}#${refreshKey}`
+  const pipelines = useMemo(() => (loaded?.key === requestKey ? loaded.list : []), [loaded, requestKey])
+  const loading = loaded?.key !== requestKey
 
   const branchNames = useMemo(() => Object.fromEntries(branches.map((b) => [b.id, `${b.code} - ${b.name}`])), [branches])
   const staffNames = useMemo(() => Object.fromEntries(staff.map((s) => [s.nip, s.name])), [staff])
@@ -48,7 +53,7 @@ export function PipelineTab() {
   useEffect(() => {
     let cancelled = false
     fetchPipelines(branchId).then((list) => {
-      if (!cancelled) setPipelines(list)
+      if (!cancelled) setLoaded({ key: `${branchId}#${refreshKey}`, list })
     })
     return () => {
       cancelled = true
@@ -177,7 +182,13 @@ export function PipelineTab() {
             <p className="text-xs text-muted-foreground tabular-nums">{filtered.length} pipeline</p>
           </FrameHeader>
           <FramePanel>
-            <PipelineList pipelines={filtered} selectedId={selected?.id ?? null} branchNames={branchNames} onSelect={setSelectedId} />
+            {loading ? (
+              <div className="flex justify-center py-6">
+                <Spinner />
+              </div>
+            ) : (
+              <PipelineList pipelines={filtered} selectedId={selected?.id ?? null} branchNames={branchNames} onSelect={setSelectedId} />
+            )}
           </FramePanel>
         </Frame>
 
@@ -195,7 +206,7 @@ export function PipelineTab() {
               />
             ) : (
               <div className="flex h-64 items-center justify-center text-xs text-muted-foreground">
-                {pipelines.length === 0
+                {loading ? <Spinner /> : pipelines.length === 0
                   ? "Belum ada pipeline. Impor berkas Excel dari HQ untuk memulai."
                   : "Pilih pipeline untuk melihat detail."}
               </div>

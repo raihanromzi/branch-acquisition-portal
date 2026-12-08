@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Dialog,
   DialogContent,
@@ -109,6 +110,7 @@ export function VisitFormDialog({ open, onOpenChange, pipeline, actorNip, onSave
               Batal
             </Button>
             <Button type="submit" disabled={saving || !photo}>
+              {saving ? <Spinner data-icon="inline-start" /> : null}
               {saving ? "Menyimpan..." : "Simpan kunjungan"}
             </Button>
           </DialogFooter>

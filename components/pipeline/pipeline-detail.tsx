@@ -8,7 +8,17 @@ import { PipelineEditDialog } from "@/components/pipeline/pipeline-edit-dialog"
 import { VisitFormDialog } from "@/components/pipeline/visit-form-dialog"
 import { Badge } from "@/components/reui/badge"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { deleteVisitRequest, updatePipelineRequest } from "@/src/data/pipeline-client"
 import { formatRupiah } from "@/src/domain/currency"
@@ -30,9 +40,12 @@ export function PipelineDetail({ pipeline, actorNip, canEdit, branchName, staffN
   const [declineDraft, setDeclineDraft] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [pendingStatus, setPendingStatus] = useState<PipelineStatus | null>(null)
+  const [visitToDelete, setVisitToDelete] = useState<string | null>(null)
 
   async function changeStatus(status: PipelineStatus, reason?: string) {
     setBusy(true)
+    setPendingStatus(status)
     setError(null)
     const result = await updatePipelineRequest(pipeline.id, {
       actorNip,
@@ -43,18 +56,19 @@ export function PipelineDetail({ pipeline, actorNip, canEdit, branchName, staffN
       nextVisitDate: pipeline.nextVisitDate ?? "",
     })
     setBusy(false)
+    setPendingStatus(null)
     if (!result.ok) return setError(result.error)
     setDeclineDraft(null)
     onChanged()
   }
 
   async function removeVisit(visitId: string) {
-    if (!window.confirm("Hapus kunjungan ini beserta foto buktinya? Tindakan ini tidak dapat dibatalkan.")) return
     setBusy(true)
     setError(null)
     const result = await deleteVisitRequest(pipeline.id, visitId, actorNip)
     setBusy(false)
     if (!result.ok) return setError(result.error)
+    setVisitToDelete(null)
     onChanged()
   }
 
@@ -117,7 +131,11 @@ export function PipelineDetail({ pipeline, actorNip, canEdit, branchName, staffN
                     }`}
                   >
                     <span className="flex items-center gap-1.5 font-medium">
-                      {active ? <CheckIcon className="size-3.5 text-primary" /> : null}
+                      {busy && pendingStatus === status ? (
+                        <Spinner className="size-3.5 text-primary" />
+                      ) : active ? (
+                        <CheckIcon className="size-3.5 text-primary" />
+                      ) : null}
                       {PIPELINE_STATUS_LABEL[status]}
                     </span>
                   </button>
@@ -137,6 +155,7 @@ export function PipelineDetail({ pipeline, actorNip, canEdit, branchName, staffN
                   Batal
                 </Button>
                 <Button type="button" size="sm" disabled={!declineDraft.trim() || busy} onClick={() => changeStatus("DECLINED", declineDraft.trim())}>
+                  {busy && pendingStatus === "DECLINED" ? <Spinner data-icon="inline-start" /> : null}
                   Tetapkan Decline
                 </Button>
               </div>
@@ -200,8 +219,8 @@ export function PipelineDetail({ pipeline, actorNip, canEdit, branchName, staffN
                   <span className="text-xs text-muted-foreground">Tanpa foto</span>
                 )}
                 {canEdit ? (
-                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => removeVisit(visit.id)} aria-label="Hapus kunjungan">
-                    <Trash2Icon className="size-3.5" />
+                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setVisitToDelete(visit.id)} aria-label="Hapus kunjungan">
+                    {busy && visitToDelete === visit.id ? <Spinner /> : <Trash2Icon className="size-3.5" />}
                     Hapus
                   </Button>
                 ) : null}
@@ -210,6 +229,24 @@ export function PipelineDetail({ pipeline, actorNip, canEdit, branchName, staffN
           ))}
         </FramePanel>
       </Frame>
+
+      <AlertDialog open={visitToDelete !== null} onOpenChange={(open) => !open && !busy && setVisitToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus kunjungan ini?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Kunjungan dan foto buktinya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Batal</AlertDialogCancel>
+            <Button type="button" variant="destructive" disabled={busy} onClick={() => visitToDelete && removeVisit(visitToDelete)}>
+              {busy ? <Spinner data-icon="inline-start" /> : null}
+              Hapus
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {canEdit ? (
         <>

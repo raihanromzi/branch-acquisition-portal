@@ -6,6 +6,7 @@ import { NavigationIcon, PhoneIcon, XIcon } from "lucide-react"
 import { EdcStatusBadge } from "@/components/monitoring/edc-status-badge"
 import { EdcVisitHistory } from "@/components/monitoring/edc-visit-history"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import { Separator } from "@/components/ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatRupiah } from "@/src/domain/currency"
@@ -121,7 +122,14 @@ export function EdcMerchantCard({
         </TabsContent>
 
         <TabsContent value="history" className="mt-3">
-          {loading ? <p className="py-6 text-center text-xs text-muted-foreground">Memuat riwayat...</p> : <EdcVisitHistory visits={visits} />}
+          {loading ? (
+            <div className="flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
+              <Spinner />
+              Memuat riwayat...
+            </div>
+          ) : (
+            <EdcVisitHistory visits={visits} />
+          )}
         </TabsContent>
       </Tabs>
 

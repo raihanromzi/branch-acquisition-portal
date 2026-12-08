@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Dialog,
   DialogContent,
@@ -82,6 +83,7 @@ export function PipelineEditDialog({ open, onOpenChange, pipeline, actorNip, onS
               Batal
             </Button>
             <Button type="submit" disabled={saving}>
+              {saving ? <Spinner data-icon="inline-start" /> : null}
               {saving ? "Menyimpan..." : "Simpan"}
             </Button>
           </DialogFooter>

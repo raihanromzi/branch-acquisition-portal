@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Dialog,
   DialogContent,
@@ -116,6 +117,7 @@ export function PipelineImportDialog({ open, onOpenChange, actorNip, onImported 
                 Batal
               </Button>
               <Button type="button" variant="destructive" onClick={() => submit(true)} disabled={busy}>
+                {busy ? <Spinner data-icon="inline-start" /> : null}
                 {busy ? "Mengimpor..." : "Ya, ganti periode ini"}
               </Button>
             </DialogFooter>
@@ -141,6 +143,7 @@ export function PipelineImportDialog({ open, onOpenChange, actorNip, onImported 
                 Batal
               </Button>
               <Button type="submit" disabled={!file || busy}>
+                {busy ? <Spinner data-icon="inline-start" /> : null}
                 {busy ? "Mengimpor..." : "Impor"}
               </Button>
             </DialogFooter>
