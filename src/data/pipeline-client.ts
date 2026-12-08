@@ -60,8 +60,10 @@ export async function fetchPipelinePage(query: PipelineQuery): Promise<PipelineP
   return (await response.json()) as PipelinePage
 }
 
-export async function fetchPipelineSummary(branchId: string): Promise<PipelineSummary> {
-  const response = await fetch(`/api/pipelines/summary?branchId=${encodeURIComponent(branchId)}`)
+export async function fetchPipelineSummary(branchId: string, month?: string): Promise<PipelineSummary> {
+  const params = new URLSearchParams({ branchId })
+  if (month) params.set("month", month)
+  const response = await fetch(`/api/pipelines/summary?${params}`)
   if (!response.ok) throw new Error("Gagal memuat ringkasan pipeline")
   return (await response.json()) as PipelineSummary
 }

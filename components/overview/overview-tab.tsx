@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { Area, AreaChart, Bar, BarChart, Cell, CartesianGrid, Pie, PieChart, XAxis } from "recharts"
 import { CalendarDaysIcon } from "lucide-react"
 
@@ -8,7 +8,6 @@ import { TYPE_LABEL } from "@/components/intake/status"
 import { Alert, AlertDescription } from "@/components/reui/alert"
 import { Badge } from "@/components/reui/badge"
 import { Frame, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame"
-import { Button } from "@/components/ui/button"
 import {
   ChartContainer,
   ChartLegend,
@@ -18,12 +17,14 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { Progress } from "@/components/ui/progress"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { fetchPipelineSummary } from "@/src/data/pipeline-client"
 import { getCatalog } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
 import { formatRupiah } from "@/src/domain/currency"
 import { ALL_SCOPE_ID, salesChangePercent } from "@/src/domain/dashboard-summary"
+import { monthLabel, recentMonths } from "@/src/domain/month"
 import { PIPELINE_STATUS_LABEL, type PipelineSummary } from "@/src/domain/pipeline"
 import type { EdcDashboardSummary } from "@/src/types/edc"
 import { PIPELINE_STATUSES } from "@/src/types/entities"
@@ -41,12 +42,12 @@ const statusConfig = {
   count: { label: "Pipeline", color: "var(--primary)" },
 } satisfies ChartConfig
 
-function KpiTile({ label, value, note }: { label: string; value?: string; note?: string }) {
+function KpiTile({ label, value, note }: { label: string; value?: string | null; note?: string }) {
   return (
     <Frame>
       <FramePanel className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">{label}</p>
-        {value === undefined ? (
+        {value == null ? (
           <Skeleton className="h-8 w-24" />
         ) : (
           <span className="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
@@ -65,12 +66,6 @@ function formatDay(isoDay: string) {
   })
 }
 
-interface DashboardData {
-  scopeId: string
-  edc: EdcDashboardSummary
-  pipeline: PipelineSummary
-}
-
 /** Every dashboard block renders from one load: nothing shows until the EDC and pipeline numbers are both in. */
 export function OverviewTab() {
   const { submissions, selectedBranchId } = useStore()
@@ -81,38 +76,77 @@ export function OverviewTab() {
   const currentBranch = branches.find((b) => b.id === selectedBranchId)
   const branchById = useMemo(() => new Map(branches.map((b) => [b.id, b])), [branches])
 
-  const [loaded, setLoaded] = useState<DashboardData | null>(null)
+  // Current month by default, read on the client only (the server render has no clock). The month filters
+  // submissions and pipelines; the EDC snapshot has no history.
+  const currentMonth = useSyncExternalStore(
+    () => () => {},
+    () => recentMonths(new Date(), 1)[0],
+    () => null,
+  )
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null)
+  const month = pickedMonth ?? currentMonth
+  const monthOptions = useMemo(
+    () => (currentMonth ? recentMonths(new Date(`${currentMonth}-01T00:00:00Z`), 12) : []),
+    [currentMonth],
+  )
+
+  const [edcState, setEdcState] = useState<{ scopeId: string; data: EdcDashboardSummary } | null>(null)
+  const [pipelineState, setPipelineState] = useState<{ key: string; data: PipelineSummary } | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    const loadEdc = fetch(`/api/edc/summary?branchId=${encodeURIComponent(scopeId)}`).then(async (response) => {
-      const body = (await response.json()) as EdcDashboardSummary & { error?: string }
-      if (!response.ok) throw new Error(body.error ?? "Gagal memuat ringkasan EDC.")
-      return body
-    })
-    Promise.all([loadEdc, fetchPipelineSummary(scopeId)])
-      .then(([edc, pipeline]) => {
+    fetch(`/api/edc/summary?branchId=${encodeURIComponent(scopeId)}`)
+      .then(async (response) => {
+        const body = (await response.json()) as EdcDashboardSummary & { error?: string }
+        if (!response.ok) throw new Error(body.error ?? "Gagal memuat ringkasan EDC.")
+        return body
+      })
+      .then((data) => {
         if (cancelled) return
-        setLoaded({ scopeId, edc, pipeline })
+        setEdcState({ scopeId, data })
         setLoadError(null)
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        setLoadError(error instanceof Error ? error.message : "Gagal memuat dashboard.")
+        setLoadError(error instanceof Error ? error.message : "Gagal memuat ringkasan EDC.")
       })
     return () => {
       cancelled = true
     }
   }, [scopeId])
 
-  // Ignore data left over from the previous scope while the new one loads.
-  const ready = loaded?.scopeId === scopeId ? loaded : null
+  useEffect(() => {
+    if (!month) return
+    let cancelled = false
+    fetchPipelineSummary(scopeId, month)
+      .then((data) => {
+        if (cancelled) return
+        setPipelineState({ key: `${scopeId}|${month}`, data })
+        setLoadError(null)
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setLoadError(error instanceof Error ? error.message : "Gagal memuat ringkasan pipeline.")
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [scopeId, month])
+
+  // Data left over from the previous scope or month is ignored while the new one loads.
+  const edcData = edcState?.scopeId === scopeId ? edcState.data : null
+  const pipelineData = month && pipelineState?.key === `${scopeId}|${month}` ? pipelineState.data : null
+  const ready = edcData !== null && pipelineData !== null
 
   // Submissions filtered by branch
   const filteredSubmissions = useMemo(
-    () => (isAll ? submissions : submissions.filter((item) => item.branchId === selectedBranchId)),
-    [submissions, isAll, selectedBranchId],
+    () =>
+      submissions.filter(
+        (item) =>
+          (isAll || item.branchId === selectedBranchId) && item.submittedAt.slice(0, 7) === month,
+      ),
+    [submissions, isAll, selectedBranchId, month],
   )
 
   const submissionsByType = useMemo(
@@ -150,16 +184,25 @@ export function OverviewTab() {
         </p>
         <p className="text-xs text-muted-foreground">Ringkasan EDC & LVM · Pipeline · Pengajuan</p>
       </div>
-      <Button type="button" variant="outline" size="sm">
-        <CalendarDaysIcon data-icon="inline-start" />
-        Bulan Berjalan
-      </Button>
+      <Select value={month ?? undefined} onValueChange={setPickedMonth}>
+        <SelectTrigger size="sm" className="h-8 w-44 text-xs" aria-label="Bulan">
+          <CalendarDaysIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {monthOptions.map((option) => (
+            <SelectItem key={option} value={option}>
+              {monthLabel(option)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   )
 
   // All blocks share one load, so they show their skeletons together and fill in together.
-  const current = ready?.edc
-  const pipeline = ready?.pipeline
+  const current = edcData
+  const pipeline = pipelineData
   const mixData = current
     ? [
         { name: "edc", label: "EDC", value: current.totals.edcActive, fill: "var(--color-edc)" },

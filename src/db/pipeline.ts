@@ -1,6 +1,7 @@
 import { getDb } from "@/src/db"
 import { seedPipelines } from "@/src/data/seed/pipeline"
 import { staff } from "@/src/data/seed/staff"
+import { monthBounds } from "@/src/domain/month"
 import type { PipelineMetrics, PipelinePage, PipelineSummary, PipelineUpdateInput } from "@/src/domain/pipeline"
 import type { ImportedPipeline } from "@/src/domain/pipeline-import"
 import { PIPELINE_STATUSES, type BranchPipeline, type PipelinePeriod, type PipelineStatus, type PipelineVisit } from "@/src/types/entities"
@@ -188,8 +189,11 @@ export async function listPipelinePage(query: PipelineListQuery): Promise<Pipeli
   }
 }
 
-/** Dashboard numbers for one branch, or all branches when branchId is null. Computed in SQL, not from the rows. */
-export async function getPipelineSummary(branchId: string | null): Promise<PipelineSummary> {
+/**
+ * Dashboard numbers for one branch (or all branches when branchId is null), optionally limited to pipelines
+ * whose import period overlaps the month. Computed in SQL, not from the rows.
+ */
+export async function getPipelineSummary(branchId: string | null, month: string | null = null): Promise<PipelineSummary> {
   const empty: PipelineSummary = {
     totalPipeline: 0,
     totalActivity: 0,
@@ -205,24 +209,42 @@ export async function getPipelineSummary(branchId: string | null): Promise<Pipel
   await ensurePipelineTables()
   await seedPipelinesIfEmpty()
 
-  const params = branchId ? [branchId] : []
-  const scope = branchId ? "WHERE p.branch_id = $1" : ""
+  // Each filter value is bound once. Every query below uses the same params array and the same placeholders.
+  const params: unknown[] = []
+  const placeholder = (value: unknown) => {
+    params.push(value)
+    return `$${params.length}`
+  }
+  const branchPlaceholder = branchId ? placeholder(branchId) : null
+  const range = month ? monthBounds(month) : null
+  const endPlaceholder = range ? placeholder(range.end) : null
+  const startPlaceholder = range ? placeholder(range.start) : null
+  const where = (alias: string, extra: string[] = []) => {
+    const all = [
+      ...(branchPlaceholder ? [`${alias}.branch_id = ${branchPlaceholder}`] : []),
+      ...(range ? [`${alias}.period_start <= ${endPlaceholder} AND ${alias}.period_end >= ${startPlaceholder}`] : []),
+      ...extra,
+    ]
+    return all.length > 0 ? `WHERE ${all.join(" AND ")}` : ""
+  }
+
+  const pipelineWhere = where("p")
+  const activityWhere = where("q")
   const [totals] = (await sql.query(
     `SELECT COUNT(*)::int AS "totalPipeline",
        COUNT(*) FILTER (WHERE p.status IN ('ON_PROGRESS', 'WON'))::int AS berminat,
        COUNT(*) FILTER (WHERE p.status = 'DECLINED')::int AS "tidakBerminat",
        COUNT(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM pipeline_visits v WHERE v.pipeline_id = p.id))::int AS "belumFu",
-       (SELECT COUNT(*)::int FROM pipeline_visits v JOIN pipelines q ON q.id = v.pipeline_id
-          ${branchId ? "WHERE q.branch_id = $1" : ""}) AS "totalActivity"
-     FROM pipelines p ${scope}`,
+       (SELECT COUNT(*)::int FROM pipeline_visits v JOIN pipelines q ON q.id = v.pipeline_id ${activityWhere}) AS "totalActivity"
+     FROM pipelines p ${pipelineWhere}`,
     params,
   )) as Omit<PipelineMetrics, "fuPercent">[]
   const statusRows = (await sql.query(
-    `SELECT p.status, COUNT(*)::int AS count FROM pipelines p ${scope} GROUP BY p.status`,
+    `SELECT p.status, COUNT(*)::int AS count FROM pipelines p ${pipelineWhere} GROUP BY p.status`,
     params,
   )) as { status: PipelineStatus; count: number }[]
   const categoryRows = (await sql.query(
-    `SELECT DISTINCT p.category FROM pipelines p WHERE p.category IS NOT NULL ${branchId ? "AND p.branch_id = $1" : ""} ORDER BY p.category`,
+    `SELECT DISTINCT p.category FROM pipelines p ${where("p", ["p.category IS NOT NULL"])} ORDER BY p.category`,
     params,
   )) as { category: string }[]
 
