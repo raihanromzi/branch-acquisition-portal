@@ -1,3 +1,4 @@
+import { PIPELINE_PAGE_SIZE_MAX, type PipelinePage, type PipelineSummary } from "@/src/domain/pipeline"
 import type { BranchPipeline, PipelinePeriod } from "@/src/types/entities"
 
 export interface ApiFailure {
@@ -35,10 +36,51 @@ async function readResult<T>(response: Response): Promise<ApiResult<T>> {
   return { ok: true, ...body }
 }
 
-export async function fetchPipelines(branchId: string): Promise<BranchPipeline[]> {
-  const response = await fetch(`/api/pipelines?branchId=${encodeURIComponent(branchId)}`)
-  const body = (await response.json()) as { pipelines?: BranchPipeline[] }
-  return body.pipelines ?? []
+export interface PipelineQuery {
+  branchId: string
+  page: number
+  pageSize: number
+  search: string
+  category: string
+  status: string
+}
+
+/** Loads one page of the list. Filters and paging run on the server. */
+export async function fetchPipelinePage(query: PipelineQuery): Promise<PipelinePage> {
+  const params = new URLSearchParams({
+    branchId: query.branchId,
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+    q: query.search,
+    category: query.category,
+    status: query.status,
+  })
+  const response = await fetch(`/api/pipelines?${params}`)
+  if (!response.ok) throw new Error("Gagal memuat pipeline")
+  return (await response.json()) as PipelinePage
+}
+
+export async function fetchPipelineSummary(branchId: string): Promise<PipelineSummary> {
+  const response = await fetch(`/api/pipelines/summary?branchId=${encodeURIComponent(branchId)}`)
+  if (!response.ok) throw new Error("Gagal memuat ringkasan pipeline")
+  return (await response.json()) as PipelineSummary
+}
+
+/** Reads every pipeline in the scope, one server page at a time. Used by the Excel export only. */
+export async function fetchAllPipelines(branchId: string): Promise<BranchPipeline[]> {
+  const all: BranchPipeline[] = []
+  for (let page = 1; ; page += 1) {
+    const result = await fetchPipelinePage({
+      branchId,
+      page,
+      pageSize: PIPELINE_PAGE_SIZE_MAX,
+      search: "",
+      category: "",
+      status: "",
+    })
+    all.push(...result.pipelines)
+    if (result.pipelines.length < PIPELINE_PAGE_SIZE_MAX || all.length >= result.total) return all
+  }
 }
 
 export interface ImportSummary {

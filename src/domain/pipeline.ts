@@ -122,6 +122,23 @@ export function validateVisitPhoto(file: unknown): string | null {
   return null
 }
 
+/** Rows per page in the pipeline list. The list loads one page at a time. */
+export const PIPELINE_PAGE_SIZE = 50
+/** Upper bound for one page request. Excel export reads the scope in pages of this size. */
+export const PIPELINE_PAGE_SIZE_MAX = 500
+
+export interface PipelinePage {
+  pipelines: BranchPipeline[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface PipelineSummary extends PipelineMetrics {
+  statusCounts: Record<PipelineStatus, number>
+  categories: string[]
+}
+
 export interface PipelineMetrics {
   totalPipeline: number
   totalActivity: number

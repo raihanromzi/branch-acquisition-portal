@@ -1,9 +1,9 @@
 import { getDb } from "@/src/db"
 import { seedPipelines } from "@/src/data/seed/pipeline"
 import { staff } from "@/src/data/seed/staff"
-import type { PipelineUpdateInput } from "@/src/domain/pipeline"
+import type { PipelineMetrics, PipelinePage, PipelineSummary, PipelineUpdateInput } from "@/src/domain/pipeline"
 import type { ImportedPipeline } from "@/src/domain/pipeline-import"
-import type { BranchPipeline, PipelinePeriod, PipelineStatus, PipelineVisit } from "@/src/types/entities"
+import { PIPELINE_STATUSES, type BranchPipeline, type PipelinePeriod, type PipelineStatus, type PipelineVisit } from "@/src/types/entities"
 import { randomUUID } from "node:crypto"
 
 let tablesEnsured = false
@@ -146,15 +146,92 @@ async function attachVisits(sql: NonNullable<ReturnType<typeof getDb>>, rows: Ro
   })
 }
 
-export async function listPipelines(branchId: string | null): Promise<BranchPipeline[]> {
+export interface PipelineListQuery {
+  branchId: string | null
+  page: number
+  pageSize: number
+  search: string
+  category: string | null
+  status: PipelineStatus | null
+}
+
+/** One page of pipelines with their visit logs, filtered on the server. */
+export async function listPipelinePage(query: PipelineListQuery): Promise<PipelinePage> {
   const sql = getDb()
-  if (!sql) return []
+  if (!sql) return { pipelines: [], total: 0, page: query.page, pageSize: query.pageSize }
   await ensurePipelineTables()
   await seedPipelinesIfEmpty()
-  const rows = branchId
-    ? await sql.query(`SELECT ${PIPELINE_COLUMNS} FROM pipelines WHERE branch_id = $1 ORDER BY category, customer_name`, [branchId])
-    : await sql.query(`SELECT ${PIPELINE_COLUMNS} FROM pipelines ORDER BY category, customer_name`)
-  return attachVisits(sql, rows as Row[])
+
+  const params: unknown[] = []
+  const clauses: string[] = []
+  const bind = (clause: string, value: unknown) => {
+    params.push(value)
+    clauses.push(clause.replace("?", `$${params.length}`))
+  }
+  if (query.branchId) bind("branch_id = ?", query.branchId)
+  if (query.category) bind("category = ?", query.category)
+  if (query.status) bind("status = ?", query.status)
+  if (query.search) bind("customer_name ILIKE ?", `%${query.search.replace(/[\\%_]/g, "\\$&")}%`)
+  const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : ""
+
+  const [countRow] = (await sql.query(`SELECT COUNT(*)::int AS total FROM pipelines ${where}`, params)) as { total: number }[]
+  const pageParams = [...params, query.pageSize, (query.page - 1) * query.pageSize]
+  const rows = await sql.query(
+    `SELECT ${PIPELINE_COLUMNS} FROM pipelines ${where} ORDER BY category, customer_name, id LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    pageParams,
+  )
+  return {
+    pipelines: await attachVisits(sql, rows as Row[]),
+    total: countRow?.total ?? 0,
+    page: query.page,
+    pageSize: query.pageSize,
+  }
+}
+
+/** Dashboard numbers for one branch, or all branches when branchId is null. Computed in SQL, not from the rows. */
+export async function getPipelineSummary(branchId: string | null): Promise<PipelineSummary> {
+  const empty: PipelineSummary = {
+    totalPipeline: 0,
+    totalActivity: 0,
+    fuPercent: 0,
+    berminat: 0,
+    tidakBerminat: 0,
+    belumFu: 0,
+    statusCounts: Object.fromEntries(PIPELINE_STATUSES.map((status) => [status, 0])) as Record<PipelineStatus, number>,
+    categories: [],
+  }
+  const sql = getDb()
+  if (!sql) return empty
+  await ensurePipelineTables()
+  await seedPipelinesIfEmpty()
+
+  const params = branchId ? [branchId] : []
+  const scope = branchId ? "WHERE p.branch_id = $1" : ""
+  const [totals] = (await sql.query(
+    `SELECT COUNT(*)::int AS "totalPipeline",
+       COUNT(*) FILTER (WHERE p.status IN ('ON_PROGRESS', 'WON'))::int AS berminat,
+       COUNT(*) FILTER (WHERE p.status = 'DECLINED')::int AS "tidakBerminat",
+       COUNT(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM pipeline_visits v WHERE v.pipeline_id = p.id))::int AS "belumFu",
+       (SELECT COUNT(*)::int FROM pipeline_visits v JOIN pipelines q ON q.id = v.pipeline_id
+          ${branchId ? "WHERE q.branch_id = $1" : ""}) AS "totalActivity"
+     FROM pipelines p ${scope}`,
+    params,
+  )) as Omit<PipelineMetrics, "fuPercent">[]
+  const statusRows = (await sql.query(
+    `SELECT p.status, COUNT(*)::int AS count FROM pipelines p ${scope} GROUP BY p.status`,
+    params,
+  )) as { status: PipelineStatus; count: number }[]
+  const categoryRows = (await sql.query(
+    `SELECT DISTINCT p.category FROM pipelines p WHERE p.category IS NOT NULL ${branchId ? "AND p.branch_id = $1" : ""} ORDER BY p.category`,
+    params,
+  )) as { category: string }[]
+
+  const metrics = totals ?? { totalPipeline: 0, totalActivity: 0, berminat: 0, tidakBerminat: 0, belumFu: 0 }
+  const followedUp = metrics.totalPipeline - metrics.belumFu
+  const fuPercent = metrics.totalPipeline === 0 ? 0 : Math.round((followedUp / metrics.totalPipeline) * 1000) / 10
+  const statusCounts = { ...empty.statusCounts }
+  for (const row of statusRows) statusCounts[row.status] = row.count
+  return { ...metrics, fuPercent, statusCounts, categories: categoryRows.map((row) => row.category) }
 }
 
 export async function getPipeline(id: string): Promise<BranchPipeline | null> {
