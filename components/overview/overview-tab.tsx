@@ -18,7 +18,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { Progress } from "@/components/ui/progress"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 import { fetchPipelineSummary } from "@/src/data/pipeline-client"
 import { getCatalog } from "@/src/data/store"
 import { useStore } from "@/src/data/use-store"
@@ -41,12 +41,16 @@ const statusConfig = {
   count: { label: "Pipeline", color: "var(--primary)" },
 } satisfies ChartConfig
 
-function KpiTile({ label, value, note }: { label: string; value: string; note?: string }) {
+function KpiTile({ label, value, note }: { label: string; value?: string; note?: string }) {
   return (
     <Frame>
       <FramePanel className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">{label}</p>
-        <span className="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
+        {value === undefined ? (
+          <Skeleton className="h-8 w-24" />
+        ) : (
+          <span className="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
+        )}
         {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
       </FramePanel>
     </Frame>
@@ -153,34 +157,20 @@ export function OverviewTab() {
     </div>
   )
 
-  if (!ready) {
-    return (
-      <div className="flex flex-col gap-4">
-        {header}
-        {loadError ? (
-          <Alert variant="destructive">
-            <AlertDescription>{loadError}</AlertDescription>
-          </Alert>
-        ) : (
-          <div className="flex h-96 items-center justify-center">
-            <Spinner />
-          </div>
-        )}
-      </div>
-    )
-  }
-
-  const { edc: current, pipeline } = ready
-  const mixData = [
-    { name: "edc", label: "EDC", value: current.totals.edcActive, fill: "var(--color-edc)" },
-    { name: "lvm", label: "LVM", value: current.totals.lvmActive, fill: "var(--color-lvm)" },
-  ]
+  // All blocks share one load, so they show their skeletons together and fill in together.
+  const current = ready?.edc
+  const pipeline = ready?.pipeline
+  const mixData = current
+    ? [
+        { name: "edc", label: "EDC", value: current.totals.edcActive, fill: "var(--color-edc)" },
+        { name: "lvm", label: "LVM", value: current.totals.lvmActive, fill: "var(--color-lvm)" },
+      ]
+    : []
   const mixTotal = mixData.reduce((sum, item) => sum + item.value, 0)
-  const statusData = PIPELINE_STATUSES.map((status) => ({
-    status: PIPELINE_STATUS_LABEL[status],
-    count: pipeline.statusCounts[status],
-  }))
-  const salesChange = salesChangePercent(current.totals.salesVolumeCurrent, current.totals.salesVolumePrevious)
+  const statusData = pipeline
+    ? PIPELINE_STATUSES.map((status) => ({ status: PIPELINE_STATUS_LABEL[status], count: pipeline.statusCounts[status] }))
+    : []
+  const salesChange = current ? salesChangePercent(current.totals.salesVolumeCurrent, current.totals.salesVolumePrevious) : 0
 
   return (
     <div className="flex flex-col gap-4">
@@ -195,27 +185,27 @@ export function OverviewTab() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <KpiTile
           label="Total EDC aktif"
-          value={String(current.totals.edcActive)}
-          note={`${current.totals.edcInactive} tidak aktif`}
+          value={current && String(current.totals.edcActive)}
+          note={current ? `${current.totals.edcInactive} tidak aktif` : undefined}
         />
         <KpiTile
           label="Total LVM aktif"
-          value={String(current.totals.lvmActive)}
-          note={`${current.totals.lvmInactive} tidak aktif`}
+          value={current && String(current.totals.lvmActive)}
+          note={current ? `${current.totals.lvmInactive} tidak aktif` : undefined}
         />
         <KpiTile
           label="Merchant bermasalah"
-          value={String(current.totals.redCount)}
-          note={`${current.totals.yellowCount} perlu dipantau`}
+          value={current && String(current.totals.redCount)}
+          note={current ? `${current.totals.yellowCount} perlu dipantau` : undefined}
         />
         <KpiTile
           label="Volume penjualan bulanan"
-          value={formatRupiah(current.totals.salesVolumeCurrent)}
-          note={`${salesChange > 0 ? "+" : ""}${salesChange}% vs periode sebelumnya`}
+          value={current && formatRupiah(current.totals.salesVolumeCurrent)}
+          note={current ? `${salesChange > 0 ? "+" : ""}${salesChange}% vs periode sebelumnya` : undefined}
         />
         <KpiTile
           label="Total data masuk"
-          value={String(filteredSubmissions.length)}
+          value={ready ? String(filteredSubmissions.length) : undefined}
           note="Pengajuan tersimpan di database"
         />
       </div>
@@ -229,7 +219,9 @@ export function OverviewTab() {
             </p>
           </FrameHeader>
           <FramePanel>
-            {mixTotal > 0 ? (
+            {!current ? (
+              <Skeleton className="mx-auto h-64 w-full" />
+            ) : mixTotal > 0 ? (
               <ChartContainer config={mixConfig} className="mx-auto h-64 w-full">
                 <PieChart accessibilityLayer>
                   <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" />} />
@@ -257,7 +249,13 @@ export function OverviewTab() {
             </p>
           </FrameHeader>
           <FramePanel>
-            {current.problems.length > 0 ? (
+            {!current ? (
+              <div className="flex flex-col gap-3">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : current.problems.length > 0 ? (
               <ul className="flex flex-col divide-y">
                 {current.problems.map((merchant) => {
                   const drop = merchant.dropPercentage
@@ -290,7 +288,13 @@ export function OverviewTab() {
             <p className="text-xs text-muted-foreground">{filteredSubmissions.length} pengajuan</p>
           </FrameHeader>
           <FramePanel className="flex flex-col gap-4">
-            {submissionsByType.length === 0 ? (
+            {!ready ? (
+              <div className="flex flex-col gap-4">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : submissionsByType.length === 0 ? (
               <p className="text-xs text-muted-foreground">Belum ada data pengajuan.</p>
             ) : (
               submissionsByType.map(({ type, count }) => {
@@ -318,7 +322,9 @@ export function OverviewTab() {
           </p>
         </FrameHeader>
         <FramePanel>
-          {submissionsPerDay.length > 0 ? (
+          {!ready ? (
+            <Skeleton className="h-80 w-full" />
+          ) : submissionsPerDay.length > 0 ? (
             <ChartContainer config={trendConfig} className="h-80 w-full">
               <AreaChart accessibilityLayer data={submissionsPerDay} margin={{ top: 12, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -346,18 +352,22 @@ export function OverviewTab() {
         <FrameHeader>
           <FrameTitle>Distribusi Status Pipeline</FrameTitle>
           <p className="text-xs text-muted-foreground">
-            {isAll ? "Total seluruh pipeline Area 141" : `Pipeline Cabang ${currentBranch?.name}`} ({pipeline.totalPipeline} pipeline)
+            {isAll ? "Total seluruh pipeline Area 141" : `Pipeline Cabang ${currentBranch?.name}`} ({pipeline ? `${pipeline.totalPipeline} pipeline` : "memuat…"})
           </p>
         </FrameHeader>
         <FramePanel>
-          <ChartContainer config={statusConfig} className="h-72 w-full">
-            <BarChart accessibilityLayer data={statusData}>
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="status" tickLine={false} axisLine={false} tickMargin={8} interval={0} />
-              <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-              <Bar dataKey="count" fill="var(--color-count)" radius={4} />
-            </BarChart>
-          </ChartContainer>
+          {pipeline ? (
+            <ChartContainer config={statusConfig} className="h-72 w-full">
+              <BarChart accessibilityLayer data={statusData}>
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="status" tickLine={false} axisLine={false} tickMargin={8} interval={0} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                <Bar dataKey="count" fill="var(--color-count)" radius={4} />
+              </BarChart>
+            </ChartContainer>
+          ) : (
+            <Skeleton className="h-72 w-full" />
+          )}
         </FramePanel>
       </Frame>
     </div>
